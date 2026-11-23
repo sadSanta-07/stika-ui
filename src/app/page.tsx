@@ -1,7 +1,10 @@
 "use client";
 
 import { motion } from "motion/react";
-import { LaptopBuddy } from "@/components/stickers";
+import { KickDoodle, LaptopBuddy, Orgy, SkateJesus } from "@/components/stickers";
+import { ChefBuddy } from "@/components/stickers";
+import { kyodoCat as KyodoCat } from "@/components/stickers";
+import { PopCat } from "@/components/stickers";
 
 export default function Home() {
   return (
@@ -14,6 +17,9 @@ export default function Home() {
         className="absolute left-[40%] top-[35%] cursor-grab touch-none active:cursor-grabbing"
       >
         <LaptopBuddy size={220} peel />
+        <KickDoodle size={220} peel />
+        <SkateJesus size={220} peel />
+        <Orgy size={220} peel />
       </motion.div>
     </main>
   );

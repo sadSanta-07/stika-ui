@@ -1,4 +1,4 @@
-import { Sticker, type StickerProps } from "@/components/sticker";
+import { Sticker, type StickerProps } from "@/components/sticker/sticker";
 
 /**
  * PLACEHOLDER: pixel-grid vector trace of the orange laptop character.
