@@ -2,155 +2,334 @@
 @import "shadcn/tailwind.css";
 @import "tailwindcss";
 
-/* Fonts are loaded in layout.tsx and exposed as CSS variables. */
-@theme inline {
-  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+@property --scrollbar-alpha {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
 
-/* Tokens. Source of truth: DESIGN.md. Change values here, never hardcode them in components. */
-@theme {
-  /* surfaces: the mat is the page, the sheet is paper laid on it */
-  --color-mat: #236b53;
-  --color-sheet: #f3f5f4;
-  --color-ink: #1b1b1b;
-  --color-ink-soft: #4a5550;
-  --color-line: #d6dbd8;
+@theme inline {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-caveat: var(--font-hand), cursive;
 
-  /* accents: marker pink, label-tape yellow, sky */
-  --color-accent: #ff4f9a;
-  --color-tape: #fff04d;
-  --color-sky: #3cc8ff;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  /* type scale */
-  --text-display: 4.5rem;
-  --text-display--line-height: 1.05;
+  /* Compatibility aliases */
+  --color-sheet: var(--card);
+  --color-ink: var(--foreground);
+  --color-ink-soft: var(--muted-foreground);
+  --color-line: var(--border);
+  --color-sky: var(--primary);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --text-display: 3.5rem;
+  --text-display--line-height: 1.04;
   --text-display--letter-spacing: -0.03em;
-  --text-h1: 3rem;
-  --text-h1--line-height: 1.1;
-  --text-h1--letter-spacing: -0.02em;
-  --text-h2: 1.75rem;
+  --text-h1: 2.5rem;
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.025em;
+  --text-h2: 1.5rem;
   --text-h2--line-height: 1.2;
-  --text-h3: 1.25rem;
+  --text-h3: 1.125rem;
   --text-h3--line-height: 1.3;
 
-  /* radius */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 18px;
+  --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 30px -10px rgb(0 0 0 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.06), 0 18px 36px -12px rgb(0 0 0 / 0.16);
+  --shadow-sticker: 0 2px 4px rgb(0 0 0 / 0.14);
 
-  /* elevation: paper on a table, tight and crisp */
-  --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.25), 0 8px 16px -8px rgb(0 0 0 / 0.5);
-  --shadow-lift: 0 1px 0 rgb(0 0 0 / 0.3), 0 16px 24px -10px rgb(0 0 0 / 0.55);
-  --shadow-sticker: 0 2px 2px rgb(0 0 0 / 0.18);
+  --ease-stick: cubic-bezier(0.22, 1.4, 0.36, 1);
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
-  /* motion: ease-stick is only for sticker interactions */
-  --ease-stick: cubic-bezier(0.22, 1.5, 0.36, 1);
-  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+:root {
+  color-scheme: light;
+  --motion-duration-fast: 160ms;
+  --motion-duration-base: 200ms;
+  --motion-ease-standard: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --background: #ffffff;
+  --foreground: #181715;
+  --card: #ffffff;
+  --card-foreground: #181715;
+  --popover: #ffffff;
+  --popover-foreground: #181715;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #181715;
+  --muted: #f4f4f5;
+  --muted-foreground: #686662;
+  --accent: #f4f4f5;
+  --accent-foreground: #181715;
+  --destructive: #dc2626;
+  --success: #16a34a;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #71717a;
+  --radius: 0.5rem;
 }
 
 @layer base {
-  :root {
-    --mat-minor: rgb(255 255 255 / 0.08);
-    --mat-major: rgb(255 255 255 / 0.18);
+  * {
+    @apply border-border outline-ring/50;
   }
 
   html {
-    scroll-padding-top: 4rem;
+    @apply font-sans;
+    scroll-padding-top: 5rem;
   }
 
   body {
-    background-color: var(--color-mat);
-    color: var(--color-sheet);
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-background text-foreground antialiased selection:bg-foreground/15 selection:text-foreground;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 
   code,
   kbd,
   pre {
     font-family: var(--font-mono);
-    font-size: 0.875rem;
+  }
+}
+
+@layer components {
+  .font-caveat {
+    font-family: var(--font-hand), cursive;
   }
 
-  :focus-visible {
-    outline: 3px solid var(--color-tape);
-    outline-offset: 2px;
+  .micro-transition {
+    transition-property: transform, background-color, border-color, color, opacity, box-shadow;
+    transition-duration: var(--motion-duration-base);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .paper-dot-grid {
+    background-color: var(--background);
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--foreground) 13%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
+
+  .preview-dark {
+    background-color: #181715;
+    color: #f4f4f5;
+  }
+
+  .blueprint-bg {
+    background-image:
+      repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 10px,
+        rgba(0, 0, 0, 0.018) 10px,
+        rgba(0, 0, 0, 0.018) 11px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 10px,
+        rgba(0, 0, 0, 0.018) 10px,
+        rgba(0, 0, 0, 0.018) 11px
+      );
+  }
+
+  .preview-dark.blueprint-bg {
+    background-image:
+      repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 10px,
+        rgba(255, 255, 255, 0.04) 10px,
+        rgba(255, 255, 255, 0.04) 11px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 10px,
+        rgba(255, 255, 255, 0.04) 10px,
+        rgba(255, 255, 255, 0.04) 11px
+      );
+  }
+
+  .floating-pill {
+    @apply rounded-[18px] bg-popover/92 p-1 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_12px_30px_-10px_rgba(0,0,0,0.14)] ring-1 ring-foreground/[0.07] backdrop-blur-md sm:rounded-[20px];
+  }
+
+  .paper-card {
+    @apply rounded-[22px] bg-popover ring-1 ring-foreground/[0.07] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_30px_-10px_rgba(0,0,0,0.09)];
+  }
+
+  .palette-scroll {
+    --scrollbar-alpha: 0;
+    transition: --scrollbar-alpha 320ms var(--motion-ease-standard);
+  }
+
+  .palette-scroll[data-scrolling="true"] {
+    --scrollbar-alpha: 0.22;
+    transition-duration: 90ms;
+  }
+
+  .palette-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .palette-scroll::-webkit-scrollbar-track,
+  .palette-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .palette-scroll::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-color: color-mix(
+      in srgb,
+      var(--foreground) calc(var(--scrollbar-alpha) * 100%),
+      transparent
+    );
+    background-clip: content-box;
+  }
+
+  .palette-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--foreground) 38%, transparent);
+  }
+
+  .canvas-sticker-enter {
+    animation: stika-sticker-pop 440ms cubic-bezier(0.22, 1.35, 0.36, 1) var(--enter-delay, 0ms) both;
+  }
+
+  .canvas-sticker-reveal {
+    animation: stika-sticker-reveal 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .canvas-sticker-shake {
+    animation: stika-locate-shake 600ms ease-out both;
+  }
+
+  .canvas-sticker-pulse {
+    animation: stika-locate-pulse 300ms ease-out both;
+  }
+
+  .canvas-sticker-btn {
+    transform: rotate(var(--sticker-rot, 0deg)) scale(1) translateY(0px);
+    transition: transform 240ms cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .canvas-sticker-btn:hover {
+      transform: rotate(var(--sticker-hover-rot, 0deg)) scale(1.16) translateY(-8px);
+    }
+  }
+
+  .canvas-sticker-btn:active {
+    transform: rotate(var(--sticker-rot, 0deg)) scale(0.92) translateY(-1px);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+    .canvas-sticker-enter,
+    .canvas-sticker-reveal,
+    .canvas-sticker-shake {
+      animation: none;
+    }
+
+    .canvas-sticker-btn,
+    .canvas-sticker-btn:hover,
+    .canvas-sticker-btn:active {
+      transform: rotate(var(--sticker-rot, 0deg));
+      transition: none;
     }
   }
 }
 
-/* The page surface: a self-healing cutting mat with a 24px grid and a 120px major grid. */
-@utility mat {
-  background-color: var(--color-mat);
-  background-image:
-    linear-gradient(var(--mat-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--mat-major) 1px, transparent 1px),
-    linear-gradient(var(--mat-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--mat-minor) 1px, transparent 1px);
-  background-size:
-    120px 120px,
-    120px 120px,
-    24px 24px,
-    24px 24px;
-}
-
-/* A sheet of paper on the mat: cards, docs, code panels. */
-@utility sheet {
-  background-color: var(--color-sheet);
-  color: var(--color-ink);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sheet);
-
-  &:focus-visible,
-  & :focus-visible {
-    outline-color: var(--color-ink);
+@keyframes stika-sticker-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.72) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 
-/* A button that looks like a die-cut sticker: fill, white border, small shadow. */
-@utility sticker-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  min-height: 2.75rem;
-  background-color: var(--color-accent);
-  color: var(--color-ink);
-  font-weight: 600;
-  border: 2px solid var(--color-sheet);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sticker);
-  cursor: pointer;
-  transition:
-    transform 150ms var(--ease-ui),
-    box-shadow 150ms var(--ease-ui);
-
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lift);
+@keyframes stika-sticker-reveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
   }
-
-  &:active:not(:disabled) {
-    transform: translateY(0) scale(0.98);
-    box-shadow: var(--shadow-sticker);
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
+}
 
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+@keyframes stika-locate-shake {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  12% {
+    transform: translate3d(-6px, -6px, 0) scale(1.16) rotate(-14deg);
+  }
+  25% {
+    transform: translate3d(6px, -8px, 0) scale(1.15) rotate(14deg);
+  }
+  38% {
+    transform: translate3d(-5px, -6px, 0) scale(1.13) rotate(-11deg);
+  }
+  52% {
+    transform: translate3d(4px, -4px, 0) scale(1.09) rotate(10deg);
+  }
+  66% {
+    transform: translate3d(-2px, -2px, 0) scale(1.05) rotate(-6deg);
+  }
+  78% {
+    transform: translate3d(1px, -1px, 0) scale(1.02) rotate(4deg);
+  }
+  90% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(-2deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes stika-locate-pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
   }
 }

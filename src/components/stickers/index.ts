@@ -1,9 +1,20 @@
 // One export per sticker. Add new stickers here.
 export { LaptopBuddy } from "./laptop-buddy";
-export { PopCat } from "./PopCat";
-export { kyodoCat } from "./kyodoCat";
-export { ChefBuddy } from "./ChefBuddy";
 export { KickDoodle } from "./KickDoodle";
-export { SkateJesus } from "./SkateJesus";
+export { ChefBuddy } from "./ChefBuddy";
 export { Orgy } from "./Orgy";
+export { PopCat } from "./PopCat";
+export { SkateJesus } from "./SkateJesus";
+export { kyodoCat } from "./kyodoCat";
 export { fire } from "./fire";
+export { SoapHatCat } from "./SoapHatCat";
+export { ScruffyWhiteCat } from "./ScruffyWhiteCat";
+export { SniffingCat } from "./SniffingCat";
+export { ComicBurst } from "./comic-burst";
+export { MonsterWhiteCan } from "./monster-white-can";
+export { NerdCatFinger } from "./nerd-cat-finger";
+export { OmgBurst } from "./omg-burst";
+export { PixelCrown } from "./pixel-crown";
+export { PixelCursor } from "./pixel-cursor";
+export { PixelFolder } from "./pixel-folder";
+export { SmirkNerdCat } from "./smirk-nerd-cat";

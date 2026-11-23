@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SignInButton, useAuth } from "@clerk/nextjs";
+import { Check, Copy, Upload } from "lucide-react";
 import type { DrawnStroke } from "@/lib/draw/export";
 
 type State =
@@ -10,13 +11,9 @@ type State =
   | { kind: "error"; message: string }
   | { kind: "done"; id: string };
 
-const outlineBtn =
-  "inline-flex min-h-11 items-center justify-center rounded-md border-2 border-ink px-4 font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40";
-
-/** Publish the current drawing as a public, versioned sticker. Login is only needed here. */
 export function PublishPanel({ strokes, name }: { strokes: DrawnStroke[]; name: string }) {
   const { isLoaded, isSignedIn } = useAuth();
-  const [handle, setHandle] = useState<string | null | undefined>(undefined); // undefined = still loading
+  const [handle, setHandle] = useState<string | null | undefined>(undefined);
   const [wanted, setWanted] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [copied, setCopied] = useState(false);
@@ -38,7 +35,7 @@ export function PublishPanel({ strokes, name }: { strokes: DrawnStroke[]; name: 
         body: JSON.stringify({
           name,
           handle: handle ? undefined : wanted,
-          strokes: strokes.map((s) => ({ d: s.d, color: s.color })), // only what the server accepts
+          strokes: strokes.map((s) => ({ d: s.d, color: s.color })),
         }),
       });
       const data = await res.json();
@@ -56,57 +53,69 @@ export function PublishPanel({ strokes, name }: { strokes: DrawnStroke[]; name: 
   const snippet = state.kind === "done" ? `<CommunitySticker id="${state.id}" size={140} peel />` : "";
 
   return (
-    <div className="mt-6 border-t border-line pt-6">
-      <h3 className="text-h3 font-semibold">Publish</h3>
-      <p className="mt-1 text-sm text-ink-soft">
-        Anyone can use a published sticker by its id. Each publish is a new version, and old
-        versions never change.
+    <div className="mt-5 border-t border-border pt-4">
+      <h3 className="text-sm font-semibold text-foreground">Publish to library</h3>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        Anyone can use a published sticker by its id. Each publish creates a permanent version.
       </p>
 
       {!isLoaded ? null : !isSignedIn ? (
-        <div className="mt-4">
+        <div className="mt-3">
           <SignInButton mode="modal">
-            <button className="sticker-button">Sign in to publish</button>
+            <button
+              type="button"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-3.5 text-xs font-medium text-background micro-transition hover:bg-foreground/90 active:scale-[0.97]"
+            >
+              Sign in to publish
+            </button>
           </SignInButton>
         </div>
       ) : (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-3 flex flex-col gap-3">
           {handle === null && (
-            <label className="flex flex-col gap-2 text-sm font-semibold text-ink-soft">
-              Pick your handle (permanent)
+            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
+              <span>Pick your handle (permanent)</span>
               <input
                 value={wanted}
                 onChange={(e) => setWanted(e.target.value)}
-                placeholder="david"
-                className="min-h-11 rounded-sm border border-line px-3 py-2.5 font-mono text-ink"
+                placeholder="alex"
+                className="h-10 rounded-xl border border-border bg-background px-3 font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/25"
               />
             </label>
           )}
           <div>
             <button
-              className="sticker-button"
-              disabled={!strokes.length || handle === undefined || (handle === null && !wanted) || state.kind === "busy"}
+              type="button"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-3.5 text-xs font-medium text-background micro-transition hover:bg-foreground/90 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+              disabled={
+                !strokes.length ||
+                handle === undefined ||
+                (handle === null && !wanted) ||
+                state.kind === "busy"
+              }
               onClick={publish}
             >
-              {state.kind === "busy" ? "Publishing" : "Publish sticker"}
+              <Upload className="size-3.5" />
+              <span>{state.kind === "busy" ? "Publishing..." : "Publish sticker"}</span>
             </button>
           </div>
           {state.kind === "error" && (
-            <p role="alert" className="text-sm font-semibold text-ink">
+            <p role="alert" className="text-xs font-medium text-destructive">
               {state.message}
             </p>
           )}
           {state.kind === "done" && (
             <div className="flex flex-col gap-2">
-              <p className="text-sm">
-                Published as <code>{state.id}</code>
+              <p className="text-xs text-muted-foreground">
+                Published as <code className="font-mono text-foreground">{state.id}</code>
               </p>
-              <pre className="overflow-auto rounded-md bg-ink p-3 text-sheet">
+              <pre className="overflow-x-auto rounded-xl bg-muted/70 p-3 font-mono text-xs text-foreground">
                 <code>{snippet}</code>
               </pre>
               <div>
                 <button
-                  className={outlineBtn}
+                  type="button"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground micro-transition hover:bg-muted"
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(snippet);
@@ -117,7 +126,8 @@ export function PublishPanel({ strokes, name }: { strokes: DrawnStroke[]; name: 
                     }
                   }}
                 >
-                  {copied ? "Copied" : "Copy snippet"}
+                  {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  <span>{copied ? "Copied" : "Copy snippet"}</span>
                 </button>
               </div>
             </div>

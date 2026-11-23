@@ -1,15 +1,21 @@
 import { StickerEditor } from "@/components/editor/sticker-editor";
 
+export const metadata = { title: "Draw | Stika" };
+
 export default function DrawPage() {
   return (
-    <main className="mat min-h-screen">
-      <div className="mx-auto max-w-[1200px] px-6 py-12 md:py-16">
-        <h1 className="text-h1 font-extrabold">Draw a sticker</h1>
-        <p className="mt-3 max-w-[60ch]">
-          Doodle on the pad. It gets a die-cut border automatically. When you like it, copy it as a
-          component.
-        </p>
-        <div className="mt-10">
+    <main className="min-h-screen pt-20 pb-28 sm:pt-24">
+      <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
+        <div className="max-w-[540px]">
+          <h1 className="font-caveat text-[42px] font-bold leading-[1.02] text-foreground sm:text-[52px]">
+            Draw a sticker
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Doodle on the pad. It gets a die-cut border automatically. Export as a React component,
+            SVG, or publish it to the community library.
+          </p>
+        </div>
+        <div className="mt-8">
           <StickerEditor />
         </div>
       </div>

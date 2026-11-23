@@ -169,3 +169,32 @@ export async function reportSticker(
     .onConflictDoNothing();
   return { ok: true };
 }
+
+/**
+ * The newest active version of every sticker, newest first. Removed versions are skipped, so a
+ * takedown of v3 falls back to v2 (and a sticker with no active version disappears).
+ */
+export async function listPublicStickers(db: Db, limit = 60): Promise<StickerRecord[]> {
+  const latest = db
+    .selectDistinctOn([stickers.ownerId, stickers.slug])
+    .from(stickers)
+    .where(eq(stickers.status, "active"))
+    .orderBy(stickers.ownerId, stickers.slug, desc(stickers.version))
+    .as("latest");
+
+  const rows = await db
+    .select({
+      handle: profiles.handle,
+      slug: latest.slug,
+      version: latest.version,
+      name: latest.name,
+      art: latest.art,
+      createdAt: latest.createdAt,
+    })
+    .from(latest)
+    .innerJoin(profiles, eq(latest.ownerId, profiles.userId))
+    .orderBy(desc(latest.createdAt))
+    .limit(Math.min(Math.max(limit, 1), 100));
+
+  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+}

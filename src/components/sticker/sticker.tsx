@@ -22,9 +22,30 @@ export type StickerProps = {
   outlineShape?: "square" | "round";
   /** Tilt toward the cursor on hover. Tuned in lib/peel/peel.config.ts. */
   peel?: boolean;
+  /** Rotation angle in degrees. Default 0. */
+  rotate?: number;
+  /** Optional hex color tint (e.g. "#ef4444"). Omit for original colors. */
+  color?: string;
   className?: string;
   style?: CSSProperties;
 };
+
+function hexToRgb01(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace(/^#/, "");
+  if (clean.length === 3 && /^[0-9a-f]{3}$/i.test(clean)) {
+    const r = parseInt(clean[0] + clean[0], 16) / 255;
+    const g = parseInt(clean[1] + clean[1], 16) / 255;
+    const b = parseInt(clean[2] + clean[2], 16) / 255;
+    return [r, g, b];
+  }
+  if (clean.length === 6 && /^[0-9a-f]{6}$/i.test(clean)) {
+    const r = parseInt(clean.slice(0, 2), 16) / 255;
+    const g = parseInt(clean.slice(2, 4), 16) / 255;
+    const b = parseInt(clean.slice(4, 6), 16) / 255;
+    return [r, g, b];
+  }
+  return null;
+}
 
 // 24 directions used to grow the silhouette into a round border.
 const RING = Array.from({ length: 24 }, (_, i) => [
@@ -43,11 +64,15 @@ export function Sticker({
   outline = 6,
   outlineShape = "square",
   peel = false,
+  rotate = 0,
+  color,
   className,
   style,
 }: StickerProps) {
   const id = useId().replace(/:/g, "");
   const filterId = `diecut-${id}`;
+  const tintFilterId = `tint-${id}`;
+  const tintRgb = color ? hexToRgb01(color) : null;
   const { ref, onPointerMove, onPointerLeave } = usePeel(peel);
   const o = outline;
   const round = outlineShape === "round";
@@ -63,6 +88,7 @@ export function Sticker({
         width: size,
         height: "auto",
         overflow: "visible",
+        rotate: rotate ? `${rotate}deg` : undefined,
         ...(peel ? peelStyle : null),
         ...style,
       }}
@@ -117,9 +143,19 @@ export function Sticker({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        {tintRgb && (
+          <filter id={tintFilterId} colorInterpolationFilters="sRGB">
+            <feColorMatrix
+              type="matrix"
+              values={`${(0.2126 * tintRgb[0]).toFixed(4)} ${(0.7152 * tintRgb[0]).toFixed(4)} ${(0.0722 * tintRgb[0]).toFixed(4)} 0 0 ${(0.2126 * tintRgb[1]).toFixed(4)} ${(0.7152 * tintRgb[1]).toFixed(4)} ${(0.0722 * tintRgb[1]).toFixed(4)} 0 0 ${(0.2126 * tintRgb[2]).toFixed(4)} ${(0.7152 * tintRgb[2]).toFixed(4)} ${(0.0722 * tintRgb[2]).toFixed(4)} 0 0 0 0 0 1 0`}
+            />
+          </filter>
+        )}
       </defs>
       <g filter={`url(#${filterId})`}>
-        {src ? <image href={src} width={width} height={height} /> : children}
+        <g filter={tintRgb ? `url(#${tintFilterId})` : undefined}>
+          {src ? <image href={src} width={width} height={height} /> : children}
+        </g>
       </g>
     </svg>
   );

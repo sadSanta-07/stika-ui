@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { revalidateTag } from "next/cache";
 import { getDb } from "@/db";
 import { publishSticker } from "@/lib/stickers/service";
 import { publishSchema } from "@/lib/stickers/validate";
@@ -48,5 +49,7 @@ export async function POST(req: Request) {
       { status: STATUS[result.code] ?? 400 },
     );
   }
+  // Make the gallery and home page pick up the new sticker right away.
+  revalidateTag("stickers", { expire: 0 });
   return Response.json(result, { status: 201 });
 }

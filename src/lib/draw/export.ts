@@ -46,7 +46,7 @@ ${ring.join("\n")}
       <feMerge result="grown"><feMergeNode in="core" />${nodes}</feMerge>`;
 }
 
-const pathsMarkup = (strokes: DrawnStroke[], indent: string) =>
+const pathsMarkup = (strokes: { d: string; color: string }[], indent: string) =>
   strokes.map((s) => `${indent}<path d="${s.d}" fill="${s.color}" />`).join("\n");
 
 /** Ready-to-paste React component that uses the project's <Sticker> wrapper. */
@@ -85,10 +85,7 @@ ${pathsMarkup(strokes, "        ")}
 }
 
 /** Standalone SVG with the die-cut border baked in, for use outside React. */
-export function toSvgString(strokes: DrawnStroke[]): string {
-  const box = getArtBox(strokes);
-  if (!box) return "";
-  const o = outlineFor(box);
+function buildSvg(box: ArtBox, o: number, paths: { d: string; color: string }[]): string {
   const { width: w, height: h } = box;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-o} ${-o} ${w + o * 2} ${h + o * 2}" width="${w + o * 2}" height="${h + o * 2}">
   <defs>
@@ -102,9 +99,27 @@ ${roundGrowMarkup(o)}
   </defs>
   <g filter="url(#diecut)">
     <g transform="translate(${-box.x} ${-box.y})">
-${pathsMarkup(strokes, "      ")}
+${pathsMarkup(paths, "      ")}
     </g>
   </g>
 </svg>
 `;
+}
+
+export function toSvgString(strokes: DrawnStroke[]): string {
+  const box = getArtBox(strokes);
+  return box ? buildSvg(box, outlineFor(box), strokes) : "";
+}
+
+/** Same, for a published sticker. The server already computed its box and border. */
+export function artToSvgString(art: {
+  box: ArtBox;
+  outline: number;
+  paths: { d: string; fill: string }[];
+}): string {
+  return buildSvg(
+    art.box,
+    art.outline,
+    art.paths.map((p) => ({ d: p.d, color: p.fill })),
+  );
 }

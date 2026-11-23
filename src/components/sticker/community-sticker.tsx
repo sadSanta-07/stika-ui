@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sticker } from "./sticker";
+import { ArtSticker } from "./art-sticker";
 import type { StickerRecord } from "@/lib/stickers/types";
 
 const ID_RE = /^([a-z0-9-]{3,30})\/([a-z0-9-]{1,40})(?:@(\d{1,6}|latest))?$/;
@@ -23,6 +23,8 @@ type Props = {
   id: string;
   size?: number;
   peel?: boolean;
+  rotate?: number;
+  color?: string;
   className?: string;
   alt?: string;
   /** Where the sticker API lives. Same origin by default. */
@@ -30,7 +32,16 @@ type Props = {
 };
 
 /** Loads a community sticker at runtime. Renders nothing if it is missing or has been removed. */
-export function CommunitySticker({ id, size = 96, peel, className, alt, baseUrl = "" }: Props) {
+export function CommunitySticker({
+  id,
+  size = 96,
+  peel,
+  rotate,
+  color,
+  className,
+  alt,
+  baseUrl = "",
+}: Props) {
   const [data, setData] = useState<StickerRecord | null>(null);
   const m = ID_RE.exec(id);
 
@@ -46,23 +57,15 @@ export function CommunitySticker({ id, size = 96, peel, className, alt, baseUrl 
   if (!m) return null;
   if (!data) return <span aria-hidden style={{ display: "inline-block", width: size, height: size }} />;
 
-  const { art } = data;
   return (
-    <Sticker
+    <ArtSticker
+      art={data.art}
       alt={alt ?? data.name}
-      width={art.box.width}
-      height={art.box.height}
-      outline={art.outline}
-      outlineShape="round"
       size={size}
       peel={peel}
+      rotate={rotate}
+      color={color}
       className={className}
-    >
-      <g transform={`translate(${-art.box.x} ${-art.box.y})`}>
-        {art.paths.map((p, i) => (
-          <path key={i} d={p.d} fill={p.fill} />
-        ))}
-      </g>
-    </Sticker>
+    />
   );
 }

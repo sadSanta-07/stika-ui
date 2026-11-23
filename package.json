@@ -36,6 +36,7 @@
     "eslint-config-next": "16.4.6",
     "svgo": "^4.1.0",
     "tailwindcss": "4.3.3",
+    "tsup": "^9.0.0",
     "typescript": "^5"
   }
 }

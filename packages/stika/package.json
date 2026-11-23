@@ -1,0 +1,34 @@
+{
+  "name": "stika",
+  "version": "0.1.0",
+  "description": "Die-cut stickers for React: a starter set, plus community stickers loaded by id.",
+  "keywords": ["react", "stickers", "svg", "ui", "components"],
+  "license": "MIT",
+  "author": "Sahil",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+    }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsup",
+    "check:config": "node scripts/check-config.mjs",
+    "prepublishOnly": "npm run check:config && npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "react": "^19",
+    "tsup": "^8",
+    "typescript": "^5"
+  }
+}
