@@ -1,6 +1,6 @@
-@import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "tailwindcss";
 
 /* Fonts are loaded in layout.tsx and exposed as CSS variables. */
 @theme inline {
@@ -139,13 +139,18 @@
     transform 150ms var(--ease-ui),
     box-shadow 150ms var(--ease-ui);
 
-  &:hover {
+  &:hover:not(:disabled) {
     transform: translateY(-2px);
     box-shadow: var(--shadow-lift);
   }
 
-  &:active {
+  &:active:not(:disabled) {
     transform: translateY(0) scale(0.98);
     box-shadow: var(--shadow-sticker);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 }
