@@ -3,7 +3,7 @@ import { Sticker } from "@/components/sticker";
 /**
  * 1. Retro Pixel Folder (28x24 pixel grid @ 3x)
  */
-export function PixelFolder({
+export function openfolder({
   alt = "Retro pixel-art yellow folder icon with a white document inside",
   outline = 3,
   ...rest

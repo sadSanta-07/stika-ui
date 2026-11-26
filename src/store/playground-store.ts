@@ -16,7 +16,7 @@ type PlaygroundState = {
   selectedId: string | null;
   zTop: number;
   add: (key: string, x: number, y: number) => string;
-  update: (uid: string, patch: Partial<Pick<PlacedItem, "x" | "y" | "size" | "rot">>) => void;
+  update: (uid: string, patch: Partial<Pick<PlacedItem, "key" | "x" | "y" | "size" | "rot">>) => void;
   select: (uid: string | null) => void;
   remove: (uid: string) => void;
   clearAll: () => void;

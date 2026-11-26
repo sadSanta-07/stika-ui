@@ -31,14 +31,11 @@ const FrostMeshBackground = forwardRef<
         className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(to_right,rgba(148,163,184,0.16)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.16)_1px,transparent_1px)] [background-size:4px_4px] opacity-30"
       />
 
+      {/* Soft radial mesh glows (avoids full-viewport blur filter rasterization cost) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-8 -z-10 blur-2xl"
-      >
-        <div className="absolute -top-[18%] -left-[12%] h-[52%] w-[52%] rounded-full bg-[#A5F3FC] opacity-35" />
-        <div className="absolute top-[10%] -right-[14%] h-[48%] w-[48%] rounded-full bg-[#6EE7B7] opacity-28" />
-        <div className="absolute -bottom-[20%] left-[24%] h-[46%] w-[46%] rounded-full bg-[#99F6E4] opacity-22" />
-      </div>
+        className="pointer-events-none absolute inset-0 -z-10 [background-image:radial-gradient(circle_at_12%_8%,rgba(165,243,252,0.34),transparent_48%),radial-gradient(circle_at_88%_34%,rgba(110,231,183,0.24),transparent_46%),radial-gradient(circle_at_46%_96%,rgba(153,246,228,0.22),transparent_48%)]"
+      />
 
       <div
         aria-hidden="true"

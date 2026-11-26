@@ -1,7 +1,6 @@
 "use client";
 
-import { type ComponentType, useId, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useReducedMotion, type Transition } from "motion/react";
+import { type ComponentType, useState, useSyncExternalStore } from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -93,13 +92,7 @@ function setManager(next: PackageManager) {
 export function InstallCommand() {
   const pm = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [copied, setCopied] = useState(false);
-  const reduceMotion = useReducedMotion();
-  const pillId = useId();
   const cmd = COMMANDS[pm];
-
-  const pillTransition: Transition = reduceMotion
-    ? { duration: 0 }
-    : { type: "spring", stiffness: 460, damping: 32, mass: 0.6 };
 
   const handleCopy = async () => {
     try {
@@ -127,18 +120,11 @@ export function InstallCommand() {
                 onClick={() => setManager(m)}
                 className={cn(
                   "relative flex items-center gap-1 rounded-lg px-2 py-1.5 font-mono text-[11px] micro-transition active:scale-[0.97] sm:gap-1.5 sm:px-2.5 sm:py-1",
-                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                  active
+                    ? "bg-background text-foreground shadow-2xs ring-1 ring-inset ring-foreground/10"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {active && (
-                  <motion.span
-                    layoutId={`pm-tab-pill-${pillId}`}
-                    initial={false}
-                    transition={pillTransition}
-                    className="absolute inset-0 rounded-lg bg-background shadow-2xs ring-1 ring-inset ring-foreground/10"
-                    aria-hidden="true"
-                  />
-                )}
                 <Icon className="relative z-10 size-3 shrink-0" />
                 <span className="relative z-10">{m}</span>
               </button>
@@ -152,51 +138,23 @@ export function InstallCommand() {
           aria-label={copied ? "Copied install command" : "Copy install command"}
           className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground micro-transition hover:bg-background hover:text-foreground active:scale-[0.97] sm:size-7"
         >
-          <AnimatePresence mode="wait" initial={false}>
-            {copied ? (
-              <motion.span
-                key="check"
-                initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.6, opacity: 0 }}
-                transition={{ duration: 0.14 }}
-                className="text-success"
-              >
-                <Check className="size-3.5" />
-              </motion.span>
-            ) : (
-              <motion.span
-                key="copy"
-                initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.6, opacity: 0 }}
-                transition={{ duration: 0.14 }}
-              >
-                <Copy className="size-3.5" />
-              </motion.span>
-            )}
-          </AnimatePresence>
+          {copied ? (
+            <Check className="size-3.5 text-success" />
+          ) : (
+            <Copy className="size-3.5" />
+          )}
         </button>
       </div>
 
       <div className="relative flex items-center px-3.5 py-2.5 sm:px-4 sm:py-3">
         <div className="blueprint-bg pointer-events-none absolute inset-0 opacity-35" />
         <code className="relative min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[12.5px] leading-relaxed text-foreground sm:text-[13px]">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={pm}
-              initial={reduceMotion ? false : { opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
-              transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-              className="block"
-            >
-              <span aria-hidden="true" className="select-none pr-2 text-muted-foreground">
-                $
-              </span>
-              {cmd}
-            </motion.span>
-          </AnimatePresence>
+          <span className="block">
+            <span aria-hidden="true" className="select-none pr-2 text-muted-foreground">
+              $
+            </span>
+            {cmd}
+          </span>
         </code>
       </div>
     </div>

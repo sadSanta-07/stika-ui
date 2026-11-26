@@ -3,7 +3,9 @@
 import {
   animate,
   AnimatePresence,
-  motion,
+  domAnimation,
+  LazyMotion,
+  m,
   useMotionValue,
   useReducedMotion,
   useSpring,
@@ -41,29 +43,6 @@ const WORLD_BOUNDS = {
   maxY: 650,
 };
 
-function clamp(v: number, min: number, max: number) {
-  return Math.min(Math.max(v, min), max);
-}
-
-function rubberBandClamp(v: number, min: number, max: number, factor = 0.28) {
-  if (v < min) return min - (min - v) * factor;
-  if (v > max) return max + (v - max) * factor;
-  return v;
-}
-
-type CanvasItem = {
-  key: string;
-  kind: "catalog" | "community";
-  name: string;
-  by: string;
-  x: number;
-  y: number;
-  size: number;
-  rotate: number;
-  entry?: StickerEntry;
-  record?: StickerRecord;
-};
-
 const RING_SPOTS = [
   { x: -370, y: -190, size: 108, rotate: -10 },
   { x: 370, y: -180, size: 104, rotate: 9 },
@@ -89,7 +68,54 @@ const RING_SPOTS = [
   { x: 170, y: 425, size: 90, rotate: -6 },
   { x: -170, y: -440, size: 90, rotate: -8 },
   { x: 180, y: -435, size: 90, rotate: 7 },
+
+  // Outer ring (18 more spots inside WORLD_BOUNDS, clear of center & ZONES)
+  { x: 0, y: -530, size: 90, rotate: 5 },
+  { x: -310, y: -550, size: 88, rotate: -9 },
+  { x: 310, y: -545, size: 88, rotate: 8 },
+  { x: -610, y: -470, size: 88, rotate: -7 },
+  { x: 610, y: -465, size: 88, rotate: 9 },
+  { x: -730, y: -230, size: 90, rotate: 10 },
+  { x: 730, y: -220, size: 90, rotate: -10 },
+  { x: -820, y: -40, size: 88, rotate: -6 },
+  { x: 820, y: -30, size: 88, rotate: 7 },
+  { x: -810, y: 210, size: 88, rotate: 8 },
+  { x: 810, y: 215, size: 88, rotate: -8 },
+  { x: -710, y: 390, size: 90, rotate: -9 },
+  { x: 710, y: 385, size: 90, rotate: 9 },
+  { x: 0, y: 510, size: 90, rotate: -5 },
+  { x: -300, y: 545, size: 88, rotate: 7 },
+  { x: 300, y: 540, size: 88, rotate: -7 },
+  { x: -570, y: 530, size: 88, rotate: 10 },
+  { x: 570, y: 525, size: 88, rotate: -10 },
 ];
+
+function clamp(v: number, min: number, max: number) {
+  return Math.min(Math.max(v, min), max);
+}
+
+function rubberBandClamp(v: number, min: number, max: number, factor = 0.28) {
+  if (v < min) return min - (min - v) * factor;
+  if (v > max) return max + (v - max) * factor;
+  return v;
+}
+
+type CanvasItem = {
+  key: string;
+  kind: "catalog" | "community";
+  name: string;
+  by: string;
+  x: number;
+  y: number;
+  size: number;
+  rotate: number;
+  entry?: StickerEntry;
+  record?: StickerRecord;
+};
+
+// Safe cutout around the centered HomeView hero box (half-widths + padding)
+const HERO_SAFE_X = 290;
+const HERO_SAFE_Y = 200;
 
 const ZONES = [
   { id: "catalog", label: "catalog stickers", x: -470, y: -280 },
@@ -98,6 +124,16 @@ const ZONES = [
   { id: "drag", label: "drag anywhere to pan", x: 460, y: 315 },
 ];
 
+const BASE_ONLY_EXPORTS = new Set([
+  "kyodoCat",
+  "MonsterMangoLocoCan",
+]);
+
+const isVariant = (exportName: string) =>
+  (exportName.startsWith("KyodoCat") || exportName.startsWith("Monster")) &&
+  !BASE_ONLY_EXPORTS.has(exportName);
+const STICKER_RETURN_SPRING = { type: "spring", stiffness: 260, damping: 28 } as const;
+
 const CanvasSticker = memo(function CanvasSticker({
   item,
   index,
@@ -105,6 +141,7 @@ const CanvasSticker = memo(function CanvasSticker({
   stickerScale,
   reduceMotion,
   onSelect,
+  onMove,
 }: {
   item: CanvasItem;
   index: number;
@@ -112,18 +149,127 @@ const CanvasSticker = memo(function CanvasSticker({
   stickerScale: number;
   reduceMotion: boolean | null;
   onSelect: (item: CanvasItem) => void;
+  onMove: (key: string, x: number, y: number) => void;
 }) {
+  const [dragging, setDragging] = useState(false);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
   const px = Math.round(item.x * posScale);
   const py = Math.round(item.y * posScale);
   const renderedSize = Math.round(item.size * stickerScale);
   const hoverTilt = item.rotate + (item.rotate >= 0 ? -8 : 8);
 
+  const mvX = useMotionValue(px);
+  const mvY = useMotionValue(py);
+
+  // Smoothly glide back when positions reset (e.g., clicking "stika" or pressing Home)
+  useEffect(() => {
+    if (dragStateRef.current?.moved) return;
+    if (reduceMotion) {
+      mvX.jump(px);
+      mvY.jump(py);
+      return;
+    }
+    const ctrlX = animate(mvX, px, STICKER_RETURN_SPRING);
+    const ctrlY = animate(mvY, py, STICKER_RETURN_SPRING);
+    return () => {
+      ctrlX.stop();
+      ctrlY.stop();
+    };
+  }, [px, py, mvX, mvY, reduceMotion]);
+
+  const handlePointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    mvX.stop();
+    mvY.stop();
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startX: item.x,
+      startY: item.y,
+      lastX: item.x,
+      lastY: item.y,
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - drag.startClientX;
+    const dy = e.clientY - drag.startClientY;
+
+    if (!drag.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
+      drag.moved = true;
+      setDragging(true);
+    }
+
+    if (drag.moved) {
+      const nextX = clamp(
+        Math.round(drag.startX + dx / posScale),
+        WORLD_BOUNDS.minX,
+        WORLD_BOUNDS.maxX,
+      );
+      const nextY = clamp(
+        Math.round(drag.startY + dy / posScale),
+        WORLD_BOUNDS.minY,
+        WORLD_BOUNDS.maxY,
+      );
+      drag.lastX = nextX;
+      drag.lastY = nextY;
+
+      // Instant 1:1 follow during drag with zero React re-renders
+      mvX.jump(Math.round(nextX * posScale));
+      mvY.jump(Math.round(nextY * posScale));
+    }
+  };
+
+  const handlePointerEnd = (e: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragStateRef.current = null;
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    if (drag.moved) {
+      suppressClickRef.current = true;
+      setDragging(false);
+      onMove(item.key, drag.lastX, drag.lastY);
+      requestAnimationFrame(() => {
+        suppressClickRef.current = false;
+      });
+    }
+  };
+
   return (
-    <div
+    <m.div
+      data-no-pan=""
       style={{
-        transform: `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`,
+        x: mvX,
+        y: mvY,
+        translateX: "-50%",
+        translateY: "-50%",
       }}
-      className="absolute left-0 top-0 w-max"
+      className={cn(
+        "absolute left-0 top-0 w-max will-change-transform",
+        dragging && "z-20",
+      )}
     >
       <div
         style={{ "--enter-delay": `${Math.min(400, index * 24)}ms` } as CSSProperties}
@@ -131,7 +277,14 @@ const CanvasSticker = memo(function CanvasSticker({
       >
         <button
           type="button"
-          onClick={() => onSelect(item)}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          onClick={() => {
+            if (suppressClickRef.current) return;
+            onSelect(item);
+          }}
           aria-label={`${item.name} by ${item.by}`}
           style={
             {
@@ -139,7 +292,10 @@ const CanvasSticker = memo(function CanvasSticker({
               "--sticker-hover-rot": `${hoverTilt}deg`,
             } as CSSProperties
           }
-          className="canvas-sticker-btn group relative flex items-center justify-center rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "canvas-sticker-btn group relative flex items-center justify-center rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            dragging ? "cursor-grabbing scale-105" : "cursor-grab",
+          )}
         >
           {item.entry ? (
             <item.entry.Component size={renderedSize} peel alt={item.name} />
@@ -156,9 +312,11 @@ const CanvasSticker = memo(function CanvasSticker({
           )}
         </button>
       </div>
-    </div>
+    </m.div>
   );
 });
+
+const INITIAL_STICKER_COUNT = 14;
 
 export function StikaCanvas({ community }: { community: StickerRecord[] }) {
   const reduceMotion = useReducedMotion();
@@ -169,6 +327,17 @@ export function StikaCanvas({ community }: { community: StickerRecord[] }) {
   const [previewSize, setPreviewSize] = useState(160);
   const [previewDark, setPreviewDark] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [showOuterStickers, setShowOuterStickers] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowOuterStickers(true), 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleMoveSticker = useCallback((key: string, x: number, y: number) => {
+    setPositions((prev) => ({ ...prev, [key]: { x, y } }));
+  }, []);
 
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
@@ -209,6 +378,7 @@ export function StikaCanvas({ community }: { community: StickerRecord[] }) {
     stopGlide();
     targetX.current = 0;
     targetY.current = 0;
+    setPositions({}); // Reset all dragged stickers back to RING_SPOTS
     if (reduceMotion) {
       rawX.jump(0);
       rawY.jump(0);
@@ -226,7 +396,7 @@ export function StikaCanvas({ community }: { community: StickerRecord[] }) {
 
   const items: CanvasItem[] = useMemo(() => {
     const merged = [
-      ...STICKERS.map((entry) => ({
+      ...STICKERS.filter((entry) => !isVariant(entry.exportName)).map((entry) => ({
         key: `b:${entry.id}`,
         kind: "catalog" as const,
         name: entry.name,
@@ -242,11 +412,17 @@ export function StikaCanvas({ community }: { community: StickerRecord[] }) {
       })),
     ];
 
-    return merged.slice(0, RING_SPOTS.length).map((m, i) => ({
-      ...m,
-      ...RING_SPOTS[i],
-    }));
-  }, [community]);
+    return merged.slice(0, RING_SPOTS.length).map((m, i) => {
+      const spot = RING_SPOTS[i];
+      const customPos = positions[m.key];
+      return {
+        ...m,
+        ...spot,
+        x: customPos ? customPos.x : spot.x,
+        y: customPos ? customPos.y : spot.y,
+      };
+    });
+  }, [community, positions]);
 
   const isMobile = viewportWidth < 640;
   const posScale = isMobile ? 0.62 : 1;
@@ -388,102 +564,107 @@ export function StikaCanvas({ community }: { community: StickerRecord[] }) {
     }
   };
 
+  const visibleItems = showOuterStickers
+    ? items
+    : items.slice(0, INITIAL_STICKER_COUNT);
+
   return (
-    <div
-      ref={viewportRef}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerEnd}
-      onPointerCancel={handlePointerEnd}
-      onWheel={handleWheel}
-      onKeyDown={handleKeyDown}
-      tabIndex={0}
-      role="region"
-      aria-roledescription="canvas"
-      aria-label="Sticker canvas. Drag or use arrow keys to pan, Home to recenter."
-      className={cn(
-        "relative h-dvh w-screen overflow-hidden select-none bg-transparent touch-none outline-none",
-        isDragging ? "cursor-grabbing" : "cursor-grab",
-      )}
-    >
-      <motion.div
-        style={{
-          x: cameraX,
-          y: cameraY,
-          scale: reduceMotion ? 1 : paperScale,
-          rotate: reduceMotion ? 0 : paperTilt,
-        }}
-        className="absolute left-1/2 top-1/2 size-0 will-change-transform"
+    <LazyMotion features={domAnimation}>
+      <div
+        ref={viewportRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onWheel={handleWheel}
+        onKeyDown={handleKeyDown}
+        tabIndex={0}
+        role="region"
+        aria-roledescription="canvas"
+        aria-label="Sticker canvas. Drag or use arrow keys to pan, Home to recenter."
+        className={cn(
+          "relative h-dvh w-screen overflow-hidden select-none bg-transparent touch-none outline-none",
+          isDragging ? "cursor-grabbing" : "cursor-grab",
+        )}
       >
-        {/* Seamless subtle dot-grid surface over the frost mesh */}
-        <div
-          aria-hidden
-          style={{ width: 4800, height: 3600, left: -2400, top: -1800 }}
-          className="pointer-events-none absolute [background-image:radial-gradient(color-mix(in_oklab,var(--foreground)_10%,transparent)_1px,transparent_1px)] [background-size:22px_22px]"
-        />
-
-        {/* Centered Hero */}
-        <div
-          style={{ transform: "translate3d(0px, -16px, 0) translate(-50%, -50%)" }}
-          className="absolute left-0 top-0 w-max"
+        <m.div
+          style={{
+            x: cameraX,
+            y: cameraY,
+            scale: reduceMotion ? 1 : paperScale,
+            rotate: reduceMotion ? 0 : paperTilt,
+          }}
+          className="absolute left-1/2 top-1/2 size-0 will-change-transform"
         >
-          <HomeView />
-        </div>
-
-        {/* Handwritten zone labels */}
-        {ZONES.map((z) => (
+          {/* Seamless subtle dot-grid surface over the frost mesh */}
           <div
-            key={z.id}
             aria-hidden
-            style={{
-              transform: `translate3d(${Math.round(z.x * posScale)}px, ${Math.round(z.y * posScale)}px, 0) translate(-50%, -50%)`,
-            }}
-            className="pointer-events-none absolute left-0 top-0 w-max whitespace-nowrap text-center"
-          >
-            <span className="font-caveat text-[20px] leading-none text-muted-foreground/65 sm:text-[24px]">
-              {z.label}
-            </span>
-          </div>
-        ))}
-
-        {/* Scattered stickers */}
-        {items.map((item, i) => (
-          <CanvasSticker
-            key={item.key}
-            item={item}
-            index={i}
-            posScale={posScale}
-            stickerScale={stickerScale}
-            reduceMotion={reduceMotion}
-            onSelect={handleSelectSticker}
+            style={{ width: 4800, height: 3600, left: -2400, top: -1800 }}
+            className="pointer-events-none absolute [background-image:radial-gradient(color-mix(in_oklab,var(--foreground)_10%,transparent)_1px,transparent_1px)] [background-size:22px_22px]"
           />
-        ))}
-      </motion.div>
 
-      {/* Quick inspection dialog */}
-      <AnimatePresence>
-        {selected && (
-          <motion.div
-            key="backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            onClick={() => setSelected(null)}
-            data-no-pan=""
-            className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
+          {/* Centered Hero */}
+          <div
+            style={{ transform: "translate3d(0px, -16px, 0) translate(-50%, -50%)" }}
+            className="absolute left-0 top-0 w-max"
           >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label={selected.name}
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="paper-card w-full max-w-[460px] p-5"
+            <HomeView />
+          </div>
+
+          {/* Handwritten zone labels */}
+          {ZONES.map((z) => (
+            <div
+              key={z.id}
+              aria-hidden
+              style={{
+                transform: `translate3d(${Math.round(z.x * posScale)}px, ${Math.round(z.y * posScale)}px, 0) translate(-50%, -50%)`,
+              }}
+              className="pointer-events-none absolute left-0 top-0 w-max whitespace-nowrap text-center"
             >
+              <span className="font-caveat text-[20px] leading-none text-muted-foreground/65 sm:text-[24px]">
+                {z.label}
+              </span>
+            </div>
+          ))}
+
+          {visibleItems.map((item, i) => (
+            <CanvasSticker
+              key={item.key}
+              item={item}
+              index={i}
+              posScale={posScale}
+              stickerScale={stickerScale}
+              reduceMotion={reduceMotion}
+              onSelect={handleSelectSticker}
+              onMove={handleMoveSticker}
+            />
+          ))}
+        </m.div>
+
+        {/* Quick inspection dialog */}
+        <AnimatePresence>
+          {selected && (
+            <m.div
+              key="backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={() => setSelected(null)}
+              data-no-pan=""
+              className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
+            >
+              <m.div
+                role="dialog"
+                aria-modal="true"
+                aria-label={selected.name}
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="paper-card w-full max-w-[460px] p-5"
+              >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold text-foreground">{selected.name}</h2>
@@ -561,10 +742,11 @@ export function StikaCanvas({ community }: { community: StickerRecord[] }) {
                   <span>{copied ? "Copied" : "Copy JSX"}</span>
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
+    </LazyMotion>
   );
 }

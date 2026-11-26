@@ -44,6 +44,21 @@ import type { StickerRecord } from "@/lib/stickers/types";
 import { cn } from "@/lib/utils";
 import { ReportForm } from "./report-form";
 
+type StickerEntryWithVariantMeta = StickerEntry & {
+  group?: string;
+  variantGroup?: string;
+  baseId?: string;
+  variantLabel?: string;
+  swatch?: string;
+};
+
+type VariantItem = {
+  key: string;
+  label: string;
+  swatch: string;
+  entry: StickerEntryWithVariantMeta;
+};
+
 type Item = {
   key: string;
   kind: "catalog" | "community";
@@ -51,24 +66,136 @@ type Item = {
   name: string;
   by: string;
   meta: string;
-  entry?: StickerEntry;
+  entry?: StickerEntryWithVariantMeta;
+  variants?: VariantItem[];
   record?: StickerRecord;
 };
 
 type Filter = "all" | StickerCategory | "community";
 type Framework = "react" | "vue" | "svelte" | "js";
 
-const COLOR_SWATCHES = [
-  { id: "original", label: "Original", hex: undefined },
-  { id: "black", label: "Black", hex: "#181715" },
-  { id: "red", label: "Red", hex: "#ef4444" },
-  { id: "orange", label: "Orange", hex: "#f97316" },
-  { id: "yellow", label: "Yellow", hex: "#eab308" },
-  { id: "green", label: "Green", hex: "#16a34a" },
-  { id: "sky", label: "Sky", hex: "#0ea5e9" },
-  { id: "blue", label: "Blue", hex: "#2563eb" },
-  { id: "pink", label: "Pink", hex: "#ec4899" },
-] as const;
+const MODIFIER_TOKENS = new Set([
+  "white",
+  "black",
+  "red",
+  "pink",
+  "rose",
+  "rosa",
+  "blue",
+  "sky",
+  "ice",
+  "aqua",
+  "fiesta",
+  "cyan",
+  "teal",
+  "green",
+  "emerald",
+  "lime",
+  "yellow",
+  "citron",
+  "lemon",
+  "gold",
+  "golden",
+  "orange",
+  "sunrise",
+  "tangerine",
+  "peach",
+  "pacific",
+  "coral",
+  "pipeline",
+  "purple",
+  "violet",
+  "lavender",
+  "magenta",
+  "ruby",
+  "fantasy",
+  "strawberry",
+  "mango",
+  "loco",
+  "brown",
+  "gray",
+  "grey",
+  "silver",
+  "zero",
+  "ultra",
+  "original",
+  "locarb",
+  "lo",
+  "carb",
+  "dark",
+  "light",
+  "pastel",
+  "neon",
+  "retro",
+  "classic",
+  "mint",
+  "indigo",
+  "crimson",
+  "amber",
+]);
+
+const KEYWORD_SWATCHES: [string, string][] = [
+  ["citron", "#fdf888"],
+  ["lemon", "#fdf888"],
+  ["yellow", "#eab308"],
+  ["rosa", "#fc869e"],
+  ["strawberry", "#fc86ba"],
+  ["fantasy", "#fd86d6"],
+  ["ruby", "#fd86d6"],
+  ["magenta", "#fd86d6"],
+  ["pink", "#ec4899"],
+  ["zero", "#e4e5f7"],
+  ["white", "#e4e6ed"],
+  ["fiesta", "#95e0f1"],
+  ["aqua", "#95e0f1"],
+  ["cyan", "#06b6d4"],
+  ["teal", "#14b8a6"],
+  ["mango", "#87c4fb"],
+  ["sky", "#0ea5e9"],
+  ["blue", "#87c9fd"],
+  ["red", "#fc504a"],
+  ["crimson", "#dc2626"],
+  ["locarb", "#2b2a2d"],
+  ["black", "#181715"],
+  ["dark", "#181715"],
+  ["violet", "#df87fc"],
+  ["purple", "#a855f7"],
+  ["pipeline", "#fd9987"],
+  ["coral", "#fd9987"],
+  ["pacific", "#fed8a7"],
+  ["peach", "#fed8a7"],
+  ["sunrise", "#ffab87"],
+  ["orange", "#f97316"],
+  ["original", "#03fc04"],
+  ["green", "#16a34a"],
+  ["mint", "#34d399"],
+  ["gold", "#faad0b"],
+  ["silver", "#b5b9c7"],
+];
+
+const IGNORED_SVG_FILLS = new Set([
+  "none",
+  "transparent",
+  "currentcolor",
+  "#000",
+  "#000000",
+  "#050507",
+  "#050508",
+  "#09090b",
+  "#09090c",
+  "#0a0a09",
+  "#0a0a0d",
+  "#0e0e14",
+  "#12131a",
+  "#131211",
+  "#131215",
+  "#1c1d26",
+  "#1e1d1c",
+  "#1e1d20",
+  "#252433",
+  "#3a374e",
+  "#5b6073",
+]);
 
 const SIZE_STEPS = [48, 80, 128, 176, 220] as const;
 const ROTATE_TICKS = Array.from({ length: 21 }, (_, i) => i - 10);
@@ -80,21 +207,134 @@ const TILE = 56;
 const tileWidth = (item: Item) =>
   item.record ? TILE * Math.min(1, item.record.art.box.width / item.record.art.box.height) : TILE;
 
+function splitIdentifierTokens(raw: string): string[] {
+  return raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean);
+}
+
+function inferSwatchHex(entry: StickerEntryWithVariantMeta): string {
+  if (entry.swatch) return entry.swatch;
+  const haystack = `${entry.exportName} ${entry.id} ${entry.name}`.toLowerCase();
+  for (const [kw, hex] of KEYWORD_SWATCHES) {
+    if (haystack.includes(kw)) return hex;
+  }
+  return "#d8dce6";
+}
+
+function deriveVariantLabel(
+  entry: StickerEntryWithVariantMeta,
+  sharedWords: Set<string>,
+): string {
+  if (entry.variantLabel) return entry.variantLabel;
+  const words = entry.name.split(/\s+/).filter(Boolean);
+  const distinct = words.filter((w) => !sharedWords.has(w.toLowerCase()));
+  return distinct.length > 0 ? distinct.join(" ") : entry.name;
+}
+
+function buildCatalogItems(entries: StickerEntry[]): Item[] {
+  const typedEntries = entries as StickerEntryWithVariantMeta[];
+
+  // First count first+last token envelopes (e.g. Monster*Can) within each category
+  const envelopeCounts = new Map<string, number>();
+  for (const e of typedEntries) {
+    const tokens = splitIdentifierTokens(e.exportName || e.id);
+    if (tokens.length >= 3) {
+      const envKey = `${e.category}:${tokens[0].toLowerCase()}*${tokens[tokens.length - 1].toLowerCase()}`;
+      envelopeCounts.set(envKey, (envelopeCounts.get(envKey) ?? 0) + 1);
+    }
+  }
+
+  const groups = new Map<string, StickerEntryWithVariantMeta[]>();
+  const groupOrder: string[] = [];
+
+  for (const e of typedEntries) {
+    const explicitGroup = e.group ?? e.variantGroup ?? e.baseId;
+    let groupKey: string;
+
+    if (explicitGroup) {
+      groupKey = `${e.category}:${explicitGroup}`;
+    } else {
+      const tokens = splitIdentifierTokens(e.exportName || e.id);
+      const envKey =
+        tokens.length >= 3
+          ? `${e.category}:${tokens[0].toLowerCase()}*${tokens[tokens.length - 1].toLowerCase()}`
+          : "";
+
+      if (envKey && (envelopeCounts.get(envKey) ?? 0) > 1) {
+        groupKey = envKey;
+      } else {
+        const coreTokens = tokens.filter((t) => !MODIFIER_TOKENS.has(t.toLowerCase()));
+        const stem = (coreTokens.length > 0 ? coreTokens : tokens).join("").toLowerCase();
+        groupKey = `${e.category}:${stem}`;
+      }
+    }
+
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, []);
+      groupOrder.push(groupKey);
+    }
+    groups.get(groupKey)!.push(e);
+  }
+
+  return groupOrder.map<Item>((groupKey) => {
+    const members = groups.get(groupKey)!;
+    const primary = members[0];
+
+    // Find words shared across all variants in this group so labels stay clean (e.g. "Ultra Rosa")
+    const sharedWords = new Set<string>();
+    if (members.length > 1) {
+      const firstWords = primary.name.split(/\s+/).map((w) => w.toLowerCase());
+      for (const w of firstWords) {
+        if (
+          members.every((m) =>
+            m.name
+              .split(/\s+/)
+              .map((mw) => mw.toLowerCase())
+              .includes(w),
+          )
+        ) {
+          sharedWords.add(w);
+        }
+      }
+    }
+
+    const variants: VariantItem[] = members.map((m) => ({
+      key: m.id,
+      label: members.length > 1 ? deriveVariantLabel(m, sharedWords) : "Original",
+      swatch: inferSwatchHex(m),
+      entry: m,
+    }));
+
+    return {
+      key: `b:${primary.id}`,
+      kind: "catalog",
+      category: primary.category,
+      name: primary.name,
+      by: "Stika",
+      meta: STICKER_CATEGORIES.find((c) => c.id === primary.category)?.label ?? "Catalog",
+      entry: primary,
+      variants,
+    };
+  });
+}
+
 function renderArt(
   item: Item,
   size: number,
   peel: boolean,
   rotate = 0,
-  color?: string,
+  variant?: VariantItem,
 ) {
-  if (item.entry) {
+  const activeEntry = variant?.entry ?? item.entry;
+  if (activeEntry) {
     return (
-      <item.entry.Component
+      <activeEntry.Component
         size={size}
         peel={peel}
         rotate={rotate}
-        color={color}
-        alt={item.name}
+        alt={activeEntry.name}
       />
     );
   }
@@ -105,7 +345,6 @@ function renderArt(
       size={size}
       peel={peel}
       rotate={rotate}
-      color={color}
     />
   );
 }
@@ -116,39 +355,40 @@ function snippetFor(
   size: number,
   peel: boolean,
   rotate: number,
-  color?: string,
+  variant?: VariantItem,
 ) {
+  const activeEntry = variant?.entry ?? item.entry;
+  const activeName = activeEntry ? activeEntry.name : item.name;
   const extraProps = [
     `size={${size}}`,
     rotate !== 0 ? `rotate={${rotate}}` : "",
-    color ? `color="${color}"` : "",
     peel ? "peel" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
   if (framework === "react") {
-    if (item.entry) {
-      return `import { ${item.entry.exportName} } from "stika";\n\n<${item.entry.exportName} ${extraProps} />`;
+    if (activeEntry) {
+      return `import { ${activeEntry.exportName} } from "stika";\n\n<${activeEntry.exportName} ${extraProps} />`;
     }
     const r = item.record!;
     return `import { CommunitySticker } from "stika";\n\n<CommunitySticker id="${r.handle}/${r.slug}@${r.version}" ${extraProps} />`;
   }
 
-  const slug = item.entry
-    ? item.entry.id.toLowerCase()
+  const slug = activeEntry
+    ? activeEntry.id.toLowerCase()
     : `${item.record!.handle}-${item.record!.slug}`;
   const transformAttr = rotate ? ` style="transform: rotate(${rotate}deg)"` : "";
 
   if (framework === "vue") {
-    return `<template>\n  <img\n    src="/stickers/${slug}.svg"\n    alt="${item.name}"\n    width="${size}"\n    height="${size}"${transformAttr}\n  />\n</template>`;
+    return `<template>\n  <img\n    src="/stickers/${slug}.svg"\n    alt="${activeName}"\n    width="${size}"\n    height="${size}"${transformAttr}\n  />\n</template>`;
   }
 
   if (framework === "svelte") {
-    return `<img\n  src="/stickers/${slug}.svg"\n  alt="${item.name}"\n  width={${size}}\n  height={${size}}${transformAttr}\n/>`;
+    return `<img\n  src="/stickers/${slug}.svg"\n  alt="${activeName}"\n  width={${size}}\n  height={${size}}${transformAttr}\n/>`;
   }
 
-  return `const img = document.createElement("img");\nimg.src = "/stickers/${slug}.svg";\nimg.alt = "${item.name}";\nimg.width = ${size};${rotate ? `\nimg.style.transform = "rotate(${rotate}deg)";` : ""}\ndocument.body.appendChild(img);`;
+  return `const img = document.createElement("img");\nimg.src = "/stickers/${slug}.svg";\nimg.alt = "${activeName}";\nimg.width = ${size};${rotate ? `\nimg.style.transform = "rotate(${rotate}deg)";` : ""}\ndocument.body.appendChild(img);`;
 }
 
 function FrameworkIcon({ id, active }: { id: Framework; active: boolean }) {
@@ -187,6 +427,129 @@ function FrameworkIcon({ id, active }: { id: Framework; active: boolean }) {
     >
       JS
     </span>
+  );
+}
+
+function VariantSwatchButton({
+  variant,
+  active,
+  onSelect,
+}: {
+  variant: VariantItem;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const [sampledBg, setSampledBg] = useState<string | null>(null);
+
+
+  useEffect(() => {
+    if (variant.entry.swatch) return;
+
+    const svg = probeRef.current?.querySelector("svg");
+    if (!svg) return;
+
+    const gradient = svg.querySelector("linearGradient");
+
+    if (gradient) {
+      const stops = Array.from(gradient.querySelectorAll("stop"))
+        .map((stop) => {
+          const color =
+            stop.getAttribute("stop-color") || stop.style.stopColor;
+
+          if (!color) return null;
+
+          const rawOffset = stop.getAttribute("offset");
+          let offset = "";
+
+          if (rawOffset) {
+            offset = rawOffset.endsWith("%")
+              ? ` ${rawOffset}`
+              : ` ${Number(rawOffset) * 100}%`;
+          }
+
+          return `${color}${offset}`;
+        })
+        .filter((value): value is string => value !== null);
+
+      if (stops.length) {
+        setSampledBg(`linear-gradient(135deg, ${stops.join(", ")})`);
+        return;
+      }
+    }
+
+    // Fallback: retain the existing direct-fill detection.
+    const counts = new Map<string, number>();
+    const nodes = svg.querySelectorAll("[fill]");
+
+    nodes.forEach((el) => {
+      const raw = el.getAttribute("fill")?.trim();
+      if (!raw) return;
+
+      const lower = raw.toLowerCase();
+
+      // Ignore gradient references; they aren't actual CSS colours.
+      if (
+        lower.startsWith("url(") ||
+        IGNORED_SVG_FILLS.has(lower)
+      ) {
+        return;
+      }
+
+      const w = Number(el.getAttribute("width") ?? 1);
+      const h = Number(el.getAttribute("height") ?? 1);
+      const weight =
+        Number.isFinite(w * h) && w * h > 0 ? w * h : 1;
+
+      counts.set(raw, (counts.get(raw) ?? 0) + weight);
+    });
+
+    if (!counts.size) return;
+
+    const sorted = Array.from(counts.entries()).sort(
+      (a, b) => b[1] - a[1],
+    );
+
+    const primary = sorted[0][0];
+    const secondary = sorted.find(
+      ([hex]) => hex.toLowerCase() !== primary.toLowerCase(),
+    )?.[0];
+
+    if (
+      (primary.toLowerCase() === "#2b2a2d" ||
+        primary.toLowerCase() === "#2b2a29") &&
+      secondary
+    ) {
+      setSampledBg(
+        `linear-gradient(135deg, ${primary} 52%, ${secondary} 52%)`,
+      );
+    } else {
+      setSampledBg(primary);
+    }
+  }, [variant]);
+
+
+  const background = sampledBg ?? variant.swatch;
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label={`Color: ${variant.label}`}
+      aria-pressed={active}
+      title={variant.label}
+      className={cn(
+        "relative size-4.5 shrink-0 rounded-full ring-1 ring-inset ring-black/15 transition-transform duration-150",
+        active
+          ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-background"
+          : "hover:scale-110",
+      )}
+      style={{ background }}
+    >
+      <span ref={probeRef} aria-hidden className="pointer-events-none sr-only">
+        <variant.entry.Component size={16} peel={false} alt="" />
+      </span>
+    </button>
   );
 }
 
@@ -290,9 +653,9 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
   const [quickCopiedKey, setQuickCopiedKey] = useState<string | null>(null);
 
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [variantKey, setVariantKey] = useState<string | null>(null);
   const [size, setSize] = useState(80);
   const [rotate, setRotate] = useState(0);
-  const [colorId, setColorId] = useState<string>("original");
   const [peel, setPeel] = useState(true);
   const [previewDark, setPreviewDark] = useState(false);
   const [framework, setFramework] = useState<Framework>("react");
@@ -312,15 +675,7 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
 
   const items: Item[] = useMemo(
     () => [
-      ...STICKERS.map<Item>((e) => ({
-        key: `b:${e.id}`,
-        kind: "catalog",
-        category: e.category,
-        name: e.name,
-        by: "Stika",
-        meta: STICKER_CATEGORIES.find((c) => c.id === e.category)?.label ?? "Catalog",
-        entry: e,
-      })),
+      ...buildCatalogItems(STICKERS),
       ...community.map<Item>((r) => ({
         key: `c:${r.handle}/${r.slug}`,
         kind: "community",
@@ -338,7 +693,14 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
     const q = query.trim().toLowerCase();
     return items.filter((i) => {
       if (filter !== "all" && i.category !== filter) return false;
-      return !q || i.name.toLowerCase().includes(q) || i.by.toLowerCase().includes(q);
+      if (!q) return true;
+      if (i.name.toLowerCase().includes(q) || i.by.toLowerCase().includes(q)) return true;
+      return (
+        i.variants?.some(
+          (v) =>
+            v.entry.name.toLowerCase().includes(q) || v.label.toLowerCase().includes(q),
+        ) ?? false
+      );
     });
   }, [items, filter, query]);
 
@@ -363,15 +725,27 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
       : (visible[0]?.key ?? null);
 
   const open = openKey ? items.find((i) => i.key === openKey) : undefined;
-  const activeColor = COLOR_SWATCHES.find((c) => c.id === colorId) ?? COLOR_SWATCHES[0];
+  const activeVariant = open?.variants?.length
+    ? (open.variants.find((v) => v.key === variantKey) ?? open.variants[0])
+    : undefined;
 
   const show = (key: string) => {
     lastOpened.current = key;
+    const target = items.find((i) => i.key === key);
+    const q = query.trim().toLowerCase();
+    const matchedVariant =
+      q && target?.variants?.length
+        ? target.variants.find(
+          (v) =>
+            v.entry.name.toLowerCase().includes(q) || v.label.toLowerCase().includes(q),
+        )
+        : undefined;
+
     setReporting(false);
     setCopied(false);
     setSize(80);
     setRotate(0);
-    setColorId("original");
+    setVariantKey(matchedVariant?.key ?? target?.variants?.[0]?.key ?? null);
     setPeel(true);
     setOpenKey(key);
   };
@@ -450,16 +824,19 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
     return null;
   };
 
+  const getExportBaseName = (item: Item) => {
+    if (item.record) return `${item.record.handle}-${item.record.slug}`;
+    const targetEntry = activeVariant?.entry ?? item.entry!;
+    return targetEntry.id.toLowerCase();
+  };
+
   const downloadSvg = (item: Item) => {
     const svgStr = getExportSvgString(item);
     if (!svgStr) return;
     const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml" }));
     const a = document.createElement("a");
     a.href = url;
-    const baseName = item.record
-      ? `${item.record.handle}-${item.record.slug}`
-      : item.entry!.id.toLowerCase();
-    a.download = `${baseName}.svg`;
+    a.download = `${getExportBaseName(item)}.svg`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -490,10 +867,7 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
           const pngUrl = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = pngUrl;
-          const baseName = item.record
-            ? `${item.record.handle}-${item.record.slug}`
-            : item.entry!.id.toLowerCase();
-          a.download = `${baseName}.png`;
+          a.download = `${getExportBaseName(item)}.png`;
           a.click();
           URL.revokeObjectURL(pngUrl);
         }, "image/png");
@@ -516,8 +890,9 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
   const sizePercent = ((size - 48) / (220 - 48)) * 100;
   const rotatePercent = ((rotate + 180) / 360) * 100;
   const currentSnippet = open
-    ? snippetFor(open, framework, size, peel, rotate, activeColor.hex)
+    ? snippetFor(open, framework, size, peel, rotate, activeVariant)
     : "";
+  const dialogDisplayName = activeVariant ? activeVariant.entry.name : open?.name;
 
   return (
     <div className="relative">
@@ -722,7 +1097,7 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
                       <ArrowLeft className="size-4" />
                     </button>
                     <h2 id={titleId} className="text-base font-semibold text-foreground">
-                      {open.name}
+                      {dialogDisplayName}
                     </h2>
                   </div>
 
@@ -778,11 +1153,11 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
                   </button>
 
                   <div ref={previewRef} className="flex items-center justify-center">
-                    {renderArt(open, size, peel, rotate, activeColor.hex)}
+                    {renderArt(open, size, peel, rotate, activeVariant)}
                   </div>
                 </div>
 
-                {/* Controls: Size, Rotate, Color */}
+                {/* Controls: Size, Rotate, Folder Color Variants */}
                 <div className="mt-5 space-y-3.5">
                   {/* Size Row */}
                   <div className="flex items-center gap-3">
@@ -900,47 +1275,33 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
                     </button>
                   </div>
 
-                  {/* Color Row */}
-                  <div className="flex items-center gap-3">
-                    <div className="flex w-20 shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground">
-                      <Palette className="size-3.5" />
-                      <span>Color</span>
-                    </div>
+                  {/* Color Row — renders only the custom color variants created for this sticker */}
+                  {open.variants && open.variants.length > 1 && activeVariant && (
+                    <div className="flex items-center gap-3">
+                      <div className="flex w-20 shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+                        <Palette className="size-3.5" />
+                        <span>Color</span>
+                      </div>
 
-                    <div className="flex flex-1 flex-wrap items-center gap-1.5 rounded-full bg-background px-2 py-1.5 ring-1 ring-inset ring-foreground/[0.08]">
-                      {COLOR_SWATCHES.map((swatch) => {
-                        const active = colorId === swatch.id;
-                        return (
-                          <button
-                            key={swatch.id}
-                            type="button"
-                            onClick={() => setColorId(swatch.id)}
-                            aria-label={`Color: ${swatch.label}`}
-                            aria-pressed={active}
-                            title={swatch.label}
-                            className={cn(
-                              "size-4.5 shrink-0 rounded-full transition-transform duration-150",
-                              active
-                                ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                                : "hover:scale-110",
-                            )}
-                            style={
-                              swatch.hex
-                                ? { backgroundColor: swatch.hex }
-                                : {
-                                    background:
-                                      "conic-gradient(from 0deg, #ef4444, #f97316, #eab308, #16a34a, #0ea5e9, #2563eb, #ec4899, #ef4444)",
-                                  }
-                            }
+                      <div className="flex flex-1 flex-wrap items-center gap-1.5 rounded-full bg-background px-2 py-1.5 ring-1 ring-inset ring-foreground/[0.08]">
+                        {open.variants.map((variant) => (
+                          <VariantSwatchButton
+                            key={variant.key}
+                            variant={variant}
+                            active={activeVariant.key === variant.key}
+                            onSelect={() => setVariantKey(variant.key)}
                           />
-                        );
-                      })}
-                    </div>
+                        ))}
+                      </div>
 
-                    <span className="w-14 truncate text-right font-mono text-xs text-muted-foreground">
-                      {activeColor.label}
-                    </span>
-                  </div>
+                      <span
+                        title={activeVariant.label}
+                        className="w-20 truncate text-right font-mono text-xs text-muted-foreground"
+                      >
+                        {activeVariant.label}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Usage Header + SVG/PNG Export */}

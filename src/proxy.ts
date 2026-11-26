@@ -6,8 +6,7 @@ export default clerkMiddleware();
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and static files
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Public pages need no server-side auth; only API and Clerk proxy routes run middleware.
     "/(api|trpc)(.*)",
     "/__clerk/(.*)",
   ],

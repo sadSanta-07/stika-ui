@@ -3,12 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { Compass, Layers, LayoutGrid, PenTool } from "lucide-react";
 import { StikaMark } from "@/components/site/site-header";
 import { cn } from "@/lib/utils";
-
-const dockSpring = { type: "spring", stiffness: 400, damping: 32 } as const;
 
 function DeckPanel({
   children,
@@ -19,24 +16,16 @@ function DeckPanel({
   index: number;
   className?: string;
 }) {
-  const reduceMotion = useReducedMotion();
-
   return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={
-        reduceMotion
-          ? { duration: 0 }
-          : { ...dockSpring, delay: 0.08 + index * 0.045 }
-      }
+    <div
+      style={{ animationDelay: `${60 + index * 40}ms` }}
       className={cn(
-        "flex items-center rounded-[20px] bg-popover/92 p-1 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_12px_30px_-10px_rgba(0,0,0,0.16)] ring-1 ring-foreground/[0.08] backdrop-blur-md",
+        "bottom-dock-enter flex items-center rounded-[20px] bg-popover/92 p-1 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_12px_30px_-10px_rgba(0,0,0,0.16)] ring-1 ring-foreground/[0.08] backdrop-blur-md",
         className,
       )}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -105,7 +94,7 @@ export function BottomDock() {
               )}
             >
               <Icon className="size-[16px] shrink-0 sm:size-[17px]" />
-              <span className="hidden xs:inline sm:inline">{item.label}</span>
+              <span className="sr-only sm:not-sr-only">{item.label}</span>
             </Link>
           );
         })}

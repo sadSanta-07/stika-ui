@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, DM_Sans, Geist_Mono } from "next/font/google";
-import { ClerkProvider } from "@clerk/nextjs";
+import { ClerkShell } from "@/components/auth/clerk-shell";
 import { BottomDock } from "@/components/site/bottom-dock";
 import { SiteHeader } from "@/components/site/site-header";
 import { FrostMeshBackground } from "@/components/background-gradient/frost-mesh-background";
@@ -43,7 +43,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <ClerkProvider>
+    <ClerkShell>
       <html
         lang="en"
         className={cn(
@@ -62,6 +62,6 @@ export default function RootLayout({
           </div>
         </body>
       </html>
-    </ClerkProvider>
+    </ClerkShell>
   );
 }

@@ -28,7 +28,7 @@ const PROPS_ROWS = [
   {
     name: "id",
     type: "string",
-    description: 'Sticker ID for <CommunitySticker />, e.g. "david/cat@2". Not needed for named imports.',
+    description: 'Sticker ID for <CommunitySticker />, e.g. "sahil/mydoodle@1". Not needed for named imports.',
   },
   {
     name: "size",

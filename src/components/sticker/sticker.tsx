@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { peelConfig } from "@/lib/peel/peel.config";
 import { peelStyle, usePeel } from "@/lib/peel/use-peel";
 
 export type StickerProps = {
@@ -22,6 +23,10 @@ export type StickerProps = {
   outlineShape?: "square" | "round";
   /** Tilt toward the cursor on hover. Tuned in lib/peel/peel.config.ts. */
   peel?: boolean;
+  /** Lighting reflection mode when `peel` is enabled. */
+  sheen?: "sheen" | "holo" | "none";
+  /** Allow grabbing and dragging the sticker around. */
+  draggable?: boolean;
   /** Rotation angle in degrees. Default 0. */
   rotate?: number;
   /** Optional hex color tint (e.g. "#ef4444"). Omit for original colors. */
@@ -64,6 +69,8 @@ export function Sticker({
   outline = 6,
   outlineShape = "square",
   peel = false,
+  sheen = peelConfig.sheenMode,
+  draggable = false,
   rotate = 0,
   color,
   className,
@@ -72,10 +79,20 @@ export function Sticker({
   const id = useId().replace(/:/g, "");
   const filterId = `diecut-${id}`;
   const tintFilterId = `tint-${id}`;
+  const artId = `art-${id}`;
+  const maskId = `mask-${id}`;
+  const alphaFilterId = `alpha-${id}`;
+  const gradId = `grad-${id}`;
+
   const tintRgb = color ? hexToRgb01(color) : null;
-  const { ref, onPointerMove, onPointerLeave } = usePeel(peel);
+  const { ref, onPointerMove, onPointerLeave, onPointerDown } = usePeel(peel, {
+    draggable,
+  });
   const o = outline;
   const round = outlineShape === "round";
+  const showSheen = peel && sheen !== "none";
+
+  const artNode = src ? <image href={src} width={width} height={height} /> : children;
 
   return (
     <svg
@@ -88,12 +105,15 @@ export function Sticker({
         width: size,
         height: "auto",
         overflow: "visible",
+        cursor: peel && draggable ? "grab" : undefined,
+        touchAction: peel && draggable ? "none" : undefined,
         rotate: rotate ? `${rotate}deg` : undefined,
         ...(peel ? peelStyle : null),
         ...style,
       }}
       onPointerMove={peel ? onPointerMove : undefined}
       onPointerLeave={peel ? onPointerLeave : undefined}
+      onPointerDown={peel && draggable ? onPointerDown : undefined}
     >
       <defs>
         <filter
@@ -107,7 +127,12 @@ export function Sticker({
         >
           {round ? (
             <>
-              <feMorphology in="SourceAlpha" operator="dilate" radius={+(o * 0.7).toFixed(2)} result="core" />
+              <feMorphology
+                in="SourceAlpha"
+                operator="dilate"
+                radius={+(o * 0.7).toFixed(2)}
+                result="core"
+              />
               {RING.map(([cx, cy], i) => (
                 <feOffset
                   key={i}
@@ -143,6 +168,7 @@ export function Sticker({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+
         {tintRgb && (
           <filter id={tintFilterId} colorInterpolationFilters="sRGB">
             <feColorMatrix
@@ -151,11 +177,68 @@ export function Sticker({
             />
           </filter>
         )}
+
+        {showSheen && (
+          <>
+            <g id={artId}>{artNode}</g>
+
+            {/* Converts any colored/black art into pure white with original alpha for universal masking */}
+            <filter id={alphaFilterId} colorInterpolationFilters="sRGB">
+              <feColorMatrix
+                type="matrix"
+                values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"
+              />
+            </filter>
+
+            <mask id={maskId}>
+              <g filter={`url(#${alphaFilterId})`}>
+                <use href={`#${artId}`} />
+              </g>
+            </mask>
+
+            {sheen === "holo" ? (
+              <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#ff4d4d" stopOpacity="0" />
+                <stop offset="22%" stopColor="#ff4d4d" stopOpacity="0.85" />
+                <stop offset="38%" stopColor="#ffd633" stopOpacity="0.9" />
+                <stop offset="52%" stopColor="#33ff99" stopOpacity="0.9" />
+                <stop offset="68%" stopColor="#3399ff" stopOpacity="0.9" />
+                <stop offset="82%" stopColor="#cc66ff" stopOpacity="0.85" />
+                <stop offset="100%" stopColor="#cc66ff" stopOpacity="0" />
+              </linearGradient>
+            ) : (
+              <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="20%" stopColor="#ffffff" stopOpacity="0" />
+                <stop offset="50%" stopColor="#ffffff" stopOpacity="0.95" />
+                <stop offset="80%" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+            )}
+          </>
+        )}
       </defs>
+
       <g filter={`url(#${filterId})`}>
         <g filter={tintRgb ? `url(#${tintFilterId})` : undefined}>
-          {src ? <image href={src} width={width} height={height} /> : children}
+          {showSheen ? <use href={`#${artId}`} /> : artNode}
         </g>
+
+        {showSheen && (
+          <g mask={`url(#${maskId})`} style={{ pointerEvents: "none" }}>
+            <rect
+              x={-width * 0.5}
+              y={-height * 0.5}
+              width={width * 2}
+              height={height * 2}
+              fill={`url(#${gradId})`}
+              style={{
+                mixBlendMode: sheen === "holo" ? "color-dodge" : "overlay",
+                opacity: "var(--peel-sheen-opacity, 0)",
+                transform:
+                  "translate(var(--peel-sheen-x, 0%), var(--peel-sheen-y, 0%))",
+              }}
+            />
+          </g>
+        )}
       </g>
     </svg>
   );

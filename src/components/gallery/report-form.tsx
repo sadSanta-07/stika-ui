@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SignInButton, useAuth } from "@clerk/nextjs";
+import { useAppAuth } from "@/components/auth/clerk-shell";
 
 const REASONS = [
   "Offensive or hateful",
@@ -14,7 +14,7 @@ type Props = { handle: string; slug: string; version: number };
 type State = "idle" | "sending" | "done" | "error";
 
 export function ReportForm({ handle, slug, version }: Props) {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, openSignIn, preloadClerk } = useAppAuth();
   const [reason, setReason] = useState<string>(REASONS[0]);
   const [state, setState] = useState<State>("idle");
 
@@ -24,11 +24,15 @@ export function ReportForm({ handle, slug, version }: Props) {
     return (
       <div className="flex flex-col items-start gap-2 text-sm">
         <p className="text-ink-soft">Sign in to report this sticker.</p>
-        <SignInButton mode="modal">
-          <button className="inline-flex min-h-11 items-center rounded-md border-2 border-ink px-4 font-semibold text-ink">
-            Sign in
-          </button>
-        </SignInButton>
+        <button
+          type="button"
+          onPointerEnter={preloadClerk}
+          onFocus={preloadClerk}
+          onClick={openSignIn}
+          className="inline-flex min-h-11 items-center rounded-md border-2 border-ink px-4 font-semibold text-ink"
+        >
+          Sign in
+        </button>
       </div>
     );
   }

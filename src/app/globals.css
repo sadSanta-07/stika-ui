@@ -193,6 +193,7 @@
     transition: --scrollbar-alpha 320ms var(--motion-ease-standard);
   }
 
+  .palette-scroll:hover,
   .palette-scroll[data-scrolling="true"] {
     --scrollbar-alpha: 0.22;
     transition-duration: 90ms;
@@ -254,7 +255,17 @@
     transform: rotate(var(--sticker-rot, 0deg)) scale(0.92) translateY(-1px);
   }
 
+  .site-header-enter {
+    animation: stika-header-enter 280ms var(--ease-ui) both;
+  }
+
+  .bottom-dock-enter {
+    animation: stika-dock-enter 300ms var(--ease-ui) both;
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .site-header-enter,
+    .bottom-dock-enter,
     .canvas-sticker-enter,
     .canvas-sticker-reveal,
     .canvas-sticker-shake {
@@ -267,6 +278,28 @@
       transform: rotate(var(--sticker-rot, 0deg));
       transition: none;
     }
+  }
+}
+
+@keyframes stika-header-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes stika-dock-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 

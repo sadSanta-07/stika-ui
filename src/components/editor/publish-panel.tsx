@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SignInButton, useAuth } from "@clerk/nextjs";
 import { Check, Copy, Upload } from "lucide-react";
+import { useAppAuth } from "@/components/auth/clerk-shell";
 import type { DrawnStroke } from "@/lib/draw/export";
 
 type State =
@@ -12,7 +12,7 @@ type State =
   | { kind: "done"; id: string };
 
 export function PublishPanel({ strokes, name }: { strokes: DrawnStroke[]; name: string }) {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, openSignIn, preloadClerk } = useAppAuth();
   const [handle, setHandle] = useState<string | null | undefined>(undefined);
   const [wanted, setWanted] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -61,14 +61,15 @@ export function PublishPanel({ strokes, name }: { strokes: DrawnStroke[]; name: 
 
       {!isLoaded ? null : !isSignedIn ? (
         <div className="mt-3">
-          <SignInButton mode="modal">
-            <button
-              type="button"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-3.5 text-xs font-medium text-background micro-transition hover:bg-foreground/90 active:scale-[0.97]"
-            >
-              Sign in to publish
-            </button>
-          </SignInButton>
+          <button
+            type="button"
+            onPointerEnter={preloadClerk}
+            onFocus={preloadClerk}
+            onClick={openSignIn}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-3.5 text-xs font-medium text-background micro-transition hover:bg-foreground/90 active:scale-[0.97]"
+          >
+            Sign in to publish
+          </button>
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-3">
