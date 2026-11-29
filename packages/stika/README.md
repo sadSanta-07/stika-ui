@@ -3,7 +3,7 @@
 Die-cut stickers for React. A starter set you import by name, plus community stickers you load by id.
 
 ```bash
-npm i stika
+npm i stika-ui
 ```
 
 ## Use a sticker

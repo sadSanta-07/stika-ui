@@ -2,32 +2,46 @@ import type { ComponentType } from "react";
 import type { StickerProps } from "@/components/sticker/sticker";
 
 // Sticker imports
-import { LaptopBuddy } from "./laptop-buddy";
+import { LaptopBuddy } from "./Laptopbuddy";
 import { KickDoodle } from "./KickDoodle";
 import { ChefBuddy } from "./ChefBuddy";
 import { Orgy } from "./Orgy";
 import { PopCat } from "./PopCat";
 import { SkateJesus } from "./SkateJesus";
-import { KYODO_CATS } from "./kyodoCat";
-import { fire } from "./fire";
+import { KyodoCats } from "./KyodoCat";
+import { Fire } from "./Fire";
 import { SoapHatCat } from "./SoapHatCat";
 import { ScruffyWhiteCat } from "./ScruffyWhiteCat";
 import { SniffingCat } from "./SniffingCat";
-import { ComicBurst } from "./comic-burst";
-import { MONSTER_CANS } from "./monster";
-import { NerdCatFinger } from "./nerd-cat-finger";
-import { OmgBurst } from "./omg-burst";
-import { PixelCrown } from "./pixel-crown";
-import { PixelCursor } from "./pixel-cursor";
-import { SmirkNerdCat } from "./smirk-nerd-cat";
-import { openfolder } from "./openfolder";
+import { ComicBurst } from "./ComicBurst";
+import { MONSTER_CANS } from "./Monster";
+import { NerdCatFinger } from "./Nerd-cat-finger";
+import { OmgBurst } from "./Omg-burst";
+import { PixelCrown } from "./Pixel-crown";
+import { PixelCursor } from "./Pixel-cursor";
+import { SmirkNerdCat } from "./Smirk-nerd-cat";
+import { OpenFolder } from "./Openfolder";
 import { Clock } from "./Clock";
 import { Discord } from "./Discord";
-import { closefolder } from "./closefolder";
+import { CloseFolder } from "./CloseFolder";
 import { LinkedIn } from "./LinkedIn";
 import { LocationPin } from "./LocationPin";
 import { PointerHand } from "./PointerHand";
 import { Spotify } from "./Spotify";
+import { LuffySmile } from "./LuffySmile";
+import { PsyduckSweat } from "./PsyduckSweat";
+import { SameShitLogo } from "./SameShitLogo";
+import { Harrymohara } from "./Harrymohara";
+import { DilMeinModi } from "./DilMeinModi";
+import { PerryCool } from "./PerryCool";
+import { PixelEarth } from "./PixelEarth";
+import { CartoonEarth } from "./CartoonEarth";
+import { FighterCat } from "./FighterCat"; //isssue hai isme
+import { BuriBuriZaemon } from "./BuriBuriZaemon";
+import { Weekend } from "./weekend";
+import { AmongUsVent } from "./AmongUsVent";
+import { KermitFire } from "./KermitFire";
+import { FormulaOne } from "./FormulaOne";
 
 // Types
 type StickerComponent = ComponentType<
@@ -41,7 +55,7 @@ export const STICKER_CATEGORIES = [
   { id: "characters", label: "Characters" },
   { id: "pixel", label: "Pixel" },
   { id: "reactions", label: "Reactions & Objects" },
-  { id: "Socials", label: "Socials" },
+  { id: "misc", label: "Misc" },
 ] as const;
 
 export type StickerCategory = (typeof STICKER_CATEGORIES)[number]["id"];
@@ -59,12 +73,13 @@ export type StickerEntry = {
 const STICKER_GROUPS = {
   cats: {
     PopCat,
-    ...KYODO_CATS,
+    ...KyodoCats,
     SoapHatCat,
     ScruffyWhiteCat,
     SniffingCat,
     NerdCatFinger,
     SmirkNerdCat,
+    FighterCat,
   },
 
   characters: {
@@ -73,29 +88,42 @@ const STICKER_GROUPS = {
     ChefBuddy,
     SkateJesus,
     Orgy,
+    Harrymohara,
+    DilMeinModi,
+    PerryCool,
+    PsyduckSweat,
+    LuffySmile,
+    BuriBuriZaemon,
+    Weekend,
   },
 
   pixel: {
     PixelCrown,
     PixelCursor,
-    openfolder,
+    OpenFolder,
     Clock,
     LocationPin,
     PointerHand,
-    closefolder,
+    CloseFolder,
+    PixelEarth,
   },
 
   reactions: {
-    fire,
+    Fire,
     ComicBurst,
     OmgBurst,
     ...MONSTER_CANS,
+    CartoonEarth,
+    AmongUsVent,
+    KermitFire,
   },
 
-  Socials: {
+  misc: {
     Spotify,
     LinkedIn,
     Discord,
+    SameShitLogo,
+    FormulaOne,
   },
 } satisfies Record<StickerCategory, Record<string, StickerComponent>>;
 

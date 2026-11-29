@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Compass, Layers, LayoutGrid, PenTool } from "lucide-react";
 import { StikaMark } from "@/components/site/site-header";
 import { cn } from "@/lib/utils";
+import { Orgy } from "../stickers";
 
 function DeckPanel({
   children,
@@ -67,7 +68,7 @@ export function BottomDock() {
           title={pathname === "/" ? "Back to center" : "Go to canvas"}
           className="group flex h-10 items-center gap-1.5 rounded-2xl px-2 micro-transition hover:bg-muted active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-11 sm:px-2.5"
         >
-          <StikaMark className="size-6 transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-rotate-6 group-hover:scale-105 sm:size-7" />
+          <Orgy size={40} rotate={-20} />
           <span className="hidden font-caveat text-[24px] font-bold leading-none tracking-tight text-foreground sm:inline">
             stika
           </span>

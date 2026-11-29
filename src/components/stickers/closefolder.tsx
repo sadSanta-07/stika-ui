@@ -4,7 +4,7 @@ type Props = Omit<StickerProps, "alt" | "src" | "width" | "height" | "children">
   alt?: string;
 };
 
-export function closefolder({
+export function CloseFolder({
   alt = "Pixel art yellow file folder with documents",
   outline = 3,
   ...rest

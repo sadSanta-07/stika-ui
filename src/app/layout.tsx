@@ -34,7 +34,7 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "Stika — Hand-drawn stickers for your website",
+  title: "Stika - stickers for your website",
   description:
     "Draw a sticker, pick from the catalog, or drop them onto any page with one line of code.",
 };

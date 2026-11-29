@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# stika
 
-## Getting Started
-
-First, run the development server:
+Die-cut stickers for React. A starter set you import by name, plus community stickers you load by id.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm i stika-ui
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Use a sticker
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```tsx
+import { PopCat, LaptopBuddy, ChefBuddy } from "stika";
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+export default function App() {
+  return (
+    <div>
+      <PopCat size={96} peel />
+      <LaptopBuddy size={96} />
+      <ChefBuddy size={96} />
+    </div>
+  );
+}
+```
 
-## Learn More
+The starter set: `StarSticker`, `HeartSticker`, `SmileSticker`, `CatSticker`, `RocketSticker`,
+`CoffeeSticker`, `SunSticker`, `MoonSticker`, `BoltSticker`, `CloudSticker`, `FlowerSticker`,
+`ArrowSticker`.
 
-To learn more about Next.js, take a look at the following resources:
+Import only what you use. Each sticker is tree-shakeable: importing one adds roughly 4 KB
+(minified, React excluded) to your bundle.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Use a community sticker
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Anyone can draw a sticker on the Stika site and publish it. Each publish gets an id like
+`handle/name@version`. Pin the version so it never changes under you:
 
-## Deploy on Vercel
+```tsx
+import { CommunitySticker } from "stika";
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+<CommunitySticker id="david/cat@2" size={140} peel />
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+It loads on the client, renders nothing while loading, and renders nothing if the sticker was
+removed.
+
+## Props
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `size` | `number \| string` | `96` | Rendered width. Height follows the sticker's shape. |
+| `peel` | `boolean` | `false` | Tilts toward the cursor on hover (mouse only, respects reduced motion). |
+| `alt` | `string` | the sticker's name | Accessible description. |
+| `outline` | `number` | `6` | Die-cut border thickness, in art units (scales with `size`). |
+| `outlineShape` | `"square" \| "round"` | `"round"` | |
+| `className` | `string` | | |
+| `style` | `CSSProperties` | | Setting `transform` here turns the peel tilt off. To rotate or position a sticker, wrap it in an element and style that. |
+
+## Give any SVG the sticker look
+
+```tsx
+import { Sticker } from "stika";
+
+<Sticker alt="My blob" width={100} height={100} size={120} peel>
+  <circle cx={50} cy={50} r={40} fill="hotpink" />
+</Sticker>
+```
+
+## Next.js
+
+Works in the App Router. The components are client components, so you can import them from
+server or client files.
+
+## License
+
+MIT

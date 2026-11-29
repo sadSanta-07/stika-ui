@@ -4,7 +4,7 @@ type Props = Omit<StickerProps, "alt" | "src" | "width" | "height" | "children">
   alt?: string;
 };
 
-export function fire({
+export function Fire({
   alt = "Orange and yellow flat vector flame icon",
   outline = 3,
   ...rest

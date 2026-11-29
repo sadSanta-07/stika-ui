@@ -1,5 +1,5 @@
 {
-  "name": "stika",
+  "name": "stika-ui",
   "version": "0.1.0",
   "description": "Die-cut stickers for React: a starter set, plus community stickers loaded by id.",
   "keywords": ["react", "stickers", "svg", "ui", "components"],
@@ -30,5 +30,15 @@
     "react": "^19",
     "tsup": "^8",
     "typescript": "^5"
+  },
+  "repository": {
+  "type": "git",
+  "url": "git+https://github.com/sadsanta-07/stika.git",
+  "directory": "packages/stika"
+  },
+  "homepage": "https://github.com/sadsanta-07/stika#readme",
+  "bugs": {
+    "url": "https://github.com/sadsanta-07/stika/issues"
   }
+  
 }

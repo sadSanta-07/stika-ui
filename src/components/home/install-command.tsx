@@ -8,10 +8,10 @@ const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 
 const COMMANDS: Record<PackageManager, string> = {
-  npm: "npm i stika",
-  pnpm: "pnpm add stika",
-  yarn: "yarn add stika",
-  bun: "bun add stika",
+  npm: "npm i stika-ui",
+  pnpm: "pnpm add stika-ui",
+  yarn: "yarn add stika-ui",
+  bun: "bun add stika-ui",
 };
 
 type IconProps = { className?: string };

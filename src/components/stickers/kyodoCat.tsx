@@ -268,7 +268,7 @@ export function KyodoCatWhite({
   );
 }
 
-export const KYODO_CATS = {
+export const KyodoCats = {
   kyodoCat,
   KyodoCatPink,
   KyodoCatYellow,
