@@ -1,37 +1,13 @@
-name: Package CI
-
-on:
-  push:
-    branches: [main]
-    paths:
-      - "packages/stika/**"
-      - "src/components/sticker/**"
-      - "src/components/stickers/**"
-      - ".github/workflows/package-ci.yml"
-  pull_request:
-    paths:
-      - "packages/stika/**"
-      - "src/components/sticker/**"
-      - "src/components/stickers/**"
-
-jobs:
-  verify-package:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
+- name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: "npm"
-          cache-dependency-path: packages/stika/package-lock.json
 
-      - name: Install package dependencies
-        working-directory: packages/stika
-        run: npm ci
+      - name: Install root & package dependencies
+        run: |
+          npm ci
+          npm ci --prefix packages/stika
 
       - name: Typecheck, build & verify tarball
         working-directory: packages/stika
