@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Footer } from "@/components/footer";
 import { LibraryUsage } from "@/components/gallery/library-usage";
 import { StickerGallery } from "@/components/gallery/sticker-gallery";
 import { getGalleryStickers } from "@/lib/stickers/cached";
@@ -17,11 +18,13 @@ async function StickersContent() {
   const community = await getGalleryStickers(60);
 
   return (
-    <main className="min-h-screen pt-20 pb-28 sm:pt-24">
+    <main className="min-h-screen pt-20 sm:pt-24">
       <div className="mx-auto max-w-[880px] px-4 sm:px-6">
         <StickerGallery community={community} />
         <LibraryUsage />
       </div>
+
+      <Footer />
     </main>
   );
 }
