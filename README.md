@@ -1,12 +1,14 @@
 # stika
 
-Die-cut stickers for React. A starter set you import by name, plus community stickers you load by id.
+Die-cut stickers for React. Use built-in stickers, your own SVG art, or community stickers.
 
 ```bash
 npm i stika-ui
 ```
 
-## Use a sticker
+## Built-in stickers
+
+Import the stickers you need:
 
 ```tsx
 import { PopCat, LaptopBuddy, ChefBuddy } from "stika";
@@ -14,7 +16,7 @@ import { PopCat, LaptopBuddy, ChefBuddy } from "stika";
 export default function App() {
   return (
     <div>
-      <PopCat size={96} peel />
+      <PopCat size={96} peel spinOnClick />
       <LaptopBuddy size={96} />
       <ChefBuddy size={96} />
     </div>
@@ -22,53 +24,55 @@ export default function App() {
 }
 ```
 
-The starter set: `StarSticker`, `HeartSticker`, `SmileSticker`, `CatSticker`, `RocketSticker`,
-`CoffeeSticker`, `SunSticker`, `MoonSticker`, `BoltSticker`, `CloudSticker`, `FlowerSticker`,
-`ArrowSticker`.
+## Spin on click
 
-Import only what you use. Each sticker is tree-shakeable: importing one adds roughly 4 KB
-(minified, React excluded) to your bundle.
+Add `spinOnClick` to make a sticker rotate 360° when clicked, then return to its original angle. It is disabled by default.
 
-## Use a community sticker
+```tsx
+<PopCat size={120} spinOnClick />
+```
 
-Anyone can draw a sticker on the Stika site and publish it. Each publish gets an id like
-`handle/name@version`. Pin the version so it never changes under you:
+You can combine it with `peel` and `rotate`.
+
+## Community stickers
+
+Publish a sticker on the Stika site, then use its id:
 
 ```tsx
 import { CommunitySticker } from "stika";
 
-<CommunitySticker id="david/cat@2" size={140} peel />
+<CommunitySticker id="david/cat@2" size={140} peel spinOnClick />
 ```
 
-It loads on the client, renders nothing while loading, and renders nothing if the sticker was
-removed.
+Pin a version (such as `@2`) to keep the sticker from changing when a newer version is published.
 
-## Props
+## Custom SVG
 
-| Prop | Type | Default | |
-| --- | --- | --- | --- |
-| `size` | `number \| string` | `96` | Rendered width. Height follows the sticker's shape. |
-| `peel` | `boolean` | `false` | Tilts toward the cursor on hover (mouse only, respects reduced motion). |
-| `alt` | `string` | the sticker's name | Accessible description. |
-| `outline` | `number` | `6` | Die-cut border thickness, in art units (scales with `size`). |
-| `outlineShape` | `"square" \| "round"` | `"round"` | |
-| `className` | `string` | | |
-| `style` | `CSSProperties` | | Setting `transform` here turns the peel tilt off. To rotate or position a sticker, wrap it in an element and style that. |
-
-## Give any SVG the sticker look
+Use `Sticker` to give your own SVG art the die-cut look:
 
 ```tsx
 import { Sticker } from "stika";
 
-<Sticker alt="My blob" width={100} height={100} size={120} peel>
+<Sticker alt="My blob" width={100} height={100} size={120} spinOnClick>
   <circle cx={50} cy={50} r={40} fill="hotpink" />
 </Sticker>
 ```
 
+## Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `number \| string` | `96` | Rendered width; height follows the sticker shape. |
+| `peel` | `boolean` | `false` | Tilt toward the cursor on hover. |
+| `spinOnClick` | `boolean` | `false` | Spin 360° when clicked. |
+| `rotate` | `number` | `0` | Set the sticker's initial rotation in degrees. |
+| `alt` | `string` | — | Accessible description. |
+| `outline` | `number` | `6` | Die-cut border thickness (on `Sticker`). |
+| `outlineShape` | `"square" \| "round"` | `"square"` | Die-cut border shape (on `Sticker`). |
+
 ## Next.js
 
-Works in the App Router. The components are client components, so you can import them from
-server or client files.
+Works with the App Router. Components are client components and can be imported from server or client files.
 
 ## License
 
