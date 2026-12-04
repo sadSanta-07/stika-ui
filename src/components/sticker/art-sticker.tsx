@@ -1,3 +1,4 @@
+
 import { Sticker } from "./sticker";
 import type { StickerArt } from "@/lib/stickers/types";
 
@@ -9,10 +10,25 @@ type Props = {
   rotate?: number;
   color?: string;
   className?: string;
+  spinOnClick?: boolean;
 };
 
-/** Renders a published sticker from its stored art. Used by the gallery and by CommunitySticker. */
-export function ArtSticker({ art, alt, size = 96, peel, rotate, color, className }: Props) {
+export function ArtSticker({
+  art,
+  alt,
+  size = 96,
+  peel,
+  rotate,
+  color,
+  className,
+  spinOnClick,
+}: Props) {
+  const isSvg = art.type === "svg";
+
+  const svgSrc = isSvg
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.svg)}`
+    : undefined;
+
   return (
     <Sticker
       alt={alt}
@@ -25,12 +41,16 @@ export function ArtSticker({ art, alt, size = 96, peel, rotate, color, className
       rotate={rotate}
       color={color}
       className={className}
+      spinOnClick={spinOnClick}
+      src={svgSrc}
     >
-      <g transform={`translate(${-art.box.x} ${-art.box.y})`}>
-        {art.paths.map((p, i) => (
-          <path key={i} d={p.d} fill={p.fill} />
-        ))}
-      </g>
+      {!isSvg && (
+        <g transform={`translate(${-art.box.x} ${-art.box.y})`}>
+          {art.paths.map((p, i) => (
+            <path key={i} d={p.d} fill={p.fill} />
+          ))}
+        </g>
+      )}
     </Sticker>
   );
 }

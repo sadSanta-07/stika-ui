@@ -4,23 +4,38 @@ import * as schema from "@/db/schema";
 import { profiles, reports, stickers } from "@/db/schema";
 import { getArtBox, outlineFor } from "@/lib/draw/export";
 import type { StickerArt, StickerRecord } from "./types";
-import { boundsOfPath, normalizeHandle, slugify } from "./validate";
-
+import {
+  boundsOfPath,
+  normalizeHandle,
+  slugify,
+  type PublishInput,
+} from "./validate";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Db = PgDatabase<any, typeof schema>;
 
 export const LIMITS = { perHour: 20, total: 300, maxBox: 700 } as const;
 
 export type Fail = { ok: false; code: string; message: string };
-const fail = (code: string, message: string): Fail => ({ ok: false, code, message });
+const fail = (code: string, message: string): Fail => ({
+  ok: false,
+  code,
+  message,
+});
 
 const isUniqueViolation = (e: unknown) => {
   const x = e as { code?: string; cause?: { code?: string } };
   return x?.code === "23505" || x?.cause?.code === "23505";
 };
 
-export async function getHandle(db: Db, userId: string): Promise<string | null> {
-  const [row] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
+export async function getHandle(
+  db: Db,
+  userId: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
   return row?.handle ?? null;
 }
 
@@ -30,50 +45,103 @@ export type PublishResult =
 
 export async function publishSticker(
   db: Db,
-  input: { userId: string; handle?: string; name: string; strokes: { d: string; color: string }[] },
+  input: { userId: string } & PublishInput,
 ): Promise<PublishResult> {
   const { userId } = input;
 
   // 1. Who is publishing? First publish claims a permanent handle.
   let handle = await getHandle(db, userId);
+
   if (!handle) {
-    if (!input.handle) return fail("handle_required", "Pick a handle first.");
+    if (!input.handle) {
+      return fail("handle_required", "Pick a handle first.");
+    }
+
     const wanted = normalizeHandle(input.handle);
-    if (!wanted) return fail("invalid_handle", "Handles are 3-30 letters, numbers, or hyphens.");
-    await db.insert(profiles).values({ userId, handle: wanted }).onConflictDoNothing();
+
+    if (!wanted) {
+      return fail(
+        "invalid_handle",
+        "Handles are 3-30 letters, numbers, or hyphens.",
+      );
+    }
+
+    await db
+      .insert(profiles)
+      .values({ userId, handle: wanted })
+      .onConflictDoNothing();
     handle = await getHandle(db, userId);
-    if (!handle) return fail("handle_taken", "That handle is taken.");
+
+    if (!handle) {
+      return fail("handle_taken", "That handle is taken.");
+    }
   }
 
-  // 2. Limits (cheap abuse brake; a real rate limiter can come later)
+  // 2. Limits
   const hourAgo = new Date(Date.now() - 3_600_000);
+
   const [recent] = await db
     .select({ n: count() })
     .from(stickers)
     .where(and(eq(stickers.ownerId, userId), gte(stickers.createdAt, hourAgo)));
-  if (recent.n >= LIMITS.perHour) return fail("rate_limited", "Too many publishes. Try again later.");
-  const [total] = await db.select({ n: count() }).from(stickers).where(eq(stickers.ownerId, userId));
-  if (total.n >= LIMITS.total) return fail("quota_exceeded", "Sticker limit reached.");
 
-  // 3. Build the stored art on the server from the validated strokes
-  const drawn = input.strokes.map((s, i) => ({
-    id: String(i),
-    d: s.d,
-    color: s.color,
-    bounds: boundsOfPath(s.d),
-  }));
-  const box = getArtBox(drawn);
-  if (!box || box.width > LIMITS.maxBox || box.height > LIMITS.maxBox) {
-    return fail("invalid_input", "Drawing is too large.");
+  if (recent.n >= LIMITS.perHour) {
+    return fail("rate_limited", "Too many publishes. Try again later.");
   }
-  const art: StickerArt = {
-    box,
-    outline: outlineFor(box),
-    paths: input.strokes.map((s) => ({ d: s.d, fill: s.color })),
-  };
+
+  const [total] = await db
+    .select({ n: count() })
+    .from(stickers)
+    .where(eq(stickers.ownerId, userId));
+
+  if (total.n >= LIMITS.total) {
+    return fail("quota_exceeded", "Sticker limit reached.");
+  }
+
+  // 3. Build artwork on the server.
+  let art: StickerArt;
+
+  if (input.type === "svg") {
+    const { svg, box } = input.svg;
+
+    if (box.width > LIMITS.maxBox || box.height > LIMITS.maxBox) {
+      return fail("invalid_input", "SVG dimensions are too large.");
+    }
+
+    art = {
+      type: "svg",
+      box,
+      outline: outlineFor(box),
+      svg,
+    };
+  } else {
+    const drawn = input.strokes.map((s, i) => ({
+      id: String(i),
+      d: s.d,
+      color: s.color,
+      bounds: boundsOfPath(s.d),
+    }));
+
+    const box = getArtBox(drawn);
+
+    if (!box || box.width > LIMITS.maxBox || box.height > LIMITS.maxBox) {
+      return fail("invalid_input", "Drawing is too large.");
+    }
+
+    art = {
+      type: "drawing",
+      box,
+      outline: outlineFor(box),
+      paths: input.strokes.map((s) => ({
+        d: s.d,
+        fill: s.color,
+      })),
+    };
+  }
+
   const slug = slugify(input.name);
 
-  // 4. Insert as the next version. The unique index protects against two publishes racing.
+  // 4. Insert as the next version.
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const [row] = await db
@@ -86,11 +154,19 @@ export async function publishSticker(
           version: sql`(select coalesce(max(version), 0) + 1 from stickers where owner_id = ${userId} and slug = ${slug})`,
         })
         .returning({ version: stickers.version });
-      return { ok: true, id: `${handle}/${slug}@${row.version}`, handle, slug, version: row.version };
+
+      return {
+        ok: true,
+        id: `${handle}/${slug}@${row.version}`,
+        handle,
+        slug,
+        version: row.version,
+      };
     } catch (e) {
       if (!isUniqueViolation(e)) throw e;
     }
   }
+
   return fail("conflict", "Please try again.");
 }
 
@@ -121,7 +197,14 @@ export async function getSticker(
   const where = (...extra: ReturnType<typeof eq>[]) =>
     and(eq(profiles.handle, handle), eq(stickers.slug, slug), ...extra);
 
-  const toRecord = (r: { handle: string; slug: string; version: number; name: string; art: StickerArt; createdAt: Date }): StickerRecord => ({
+  const toRecord = (r: {
+    handle: string;
+    slug: string;
+    version: number;
+    name: string;
+    art: StickerArt;
+    createdAt: Date;
+  }): StickerRecord => ({
     handle: r.handle,
     slug: r.slug,
     version: r.version,
@@ -148,7 +231,13 @@ export async function getSticker(
 
 export async function reportSticker(
   db: Db,
-  input: { reporterId: string; handle: string; slug: string; version: number; reason: string },
+  input: {
+    reporterId: string;
+    handle: string;
+    slug: string;
+    version: number;
+    reason: string;
+  },
 ): Promise<{ ok: true } | Fail> {
   const [target] = await db
     .select({ id: stickers.id })
@@ -165,7 +254,11 @@ export async function reportSticker(
   if (!target) return fail("not_found", "Sticker not found.");
   await db
     .insert(reports)
-    .values({ stickerId: target.id, reporterId: input.reporterId, reason: input.reason.slice(0, 500) })
+    .values({
+      stickerId: target.id,
+      reporterId: input.reporterId,
+      reason: input.reason.slice(0, 500),
+    })
     .onConflictDoNothing();
   return { ok: true };
 }
@@ -174,7 +267,10 @@ export async function reportSticker(
  * The newest active version of every sticker, newest first. Removed versions are skipped, so a
  * takedown of v3 falls back to v2 (and a sticker with no active version disappears).
  */
-export async function listPublicStickers(db: Db, limit = 60): Promise<StickerRecord[]> {
+export async function listPublicStickers(
+  db: Db,
+  limit = 60,
+): Promise<StickerRecord[]> {
   const latest = db
     .selectDistinctOn([stickers.ownerId, stickers.slug])
     .from(stickers)

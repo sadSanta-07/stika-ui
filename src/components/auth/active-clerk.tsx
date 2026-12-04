@@ -40,7 +40,7 @@ export function ActiveClerk({
   children: ReactNode;
 }) {
   return (
-    <ClerkProvider prefetchUI={false}>
+    <ClerkProvider>
       <ClerkBridge onAuthSync={onAuthSync}>{children}</ClerkBridge>
     </ClerkProvider>
   );

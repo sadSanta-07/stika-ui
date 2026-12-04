@@ -55,6 +55,11 @@ const PROPS_ROWS = [
     type: "string",
     description: "Extra classes for positioning, margin, etc.",
   },
+  {
+    name: "spinOnClick",
+    type: "boolean",
+    description: "Rotate the sticker 360° when clicked. Default false.",
+  },
 ] as const;
 
 export function LibraryUsage() {
@@ -64,6 +69,7 @@ export function LibraryUsage() {
   const [selectedId, setSelectedId] = useState<string>("fire");
   const [size, setSize] = useState<number>(96);
   const [peel, setPeel] = useState<boolean>(true);
+  const [spinOnClick, setSpinOnClick] = useState(false);
   const [copiedBlock, setCopiedBlock] = useState<string | null>(null);
 
   const entry = STICKERS.find((s) => s.id === selectedId) ?? STICKERS[0];
@@ -74,7 +80,7 @@ export function LibraryUsage() {
 export default function Hero() {
   return (
     <${entry.exportName}
-      size={${size}}${peel ? "\n      peel" : ""}
+      size={${size}}${peel ? "\n      peel" : ""}${spinOnClick ? "\n      spinOnClick" : ""}
     />
   );
 }`;
@@ -85,7 +91,7 @@ export default function Hero() {
   return (
     <CommunitySticker
       id="sahil/${entry.id.toLowerCase()}@1"
-      size={${size}}${peel ? "\n      peel" : ""}
+      size={${size}}${peel ? "\n      peel" : ""}${spinOnClick ? "\n      spinOnClick" : ""}
     />
   );
 }`;
@@ -112,14 +118,19 @@ export default function Hero() {
     <section
       id="usage"
       aria-labelledby="library-usage-title"
-      className="mt-16 border-t border-border/70 pt-14"
+      className="mt-12 space-y-6"
     >
-      <h2 id="library-usage-title" className="text-2xl font-bold tracking-tight text-foreground">
-        Usage
-      </h2>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        Add stickers to a React or Next.js app.
-      </p>
+      <div>
+        <h2
+          id="library-usage-title"
+          className="text-xl font-semibold tracking-tight text-foreground"
+        >
+          Usage
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Install Stika and start using stickers in your React app.
+        </p>
+      </div>
 
       {/* React / SVG underline tabs */}
       <div className="mt-6 flex items-center gap-6 border-b border-border/80">
@@ -266,7 +277,12 @@ export default function Hero() {
               {/* Right interactive preview card */}
               <div className="flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs lg:col-span-5">
                 <div className="paper-dot-grid flex min-h-[180px] flex-1 items-center justify-center p-6">
-                  <PreviewSticker size={size} peel={peel} alt={entry.name} />
+                  <PreviewSticker
+                    size={size}
+                    peel={peel}
+                    spinOnClick={spinOnClick}
+                    alt={entry.name}
+                  />
                 </div>
 
                 <div className="divide-y divide-border/60 border-t border-border/70 bg-card text-xs">
@@ -329,6 +345,27 @@ export default function Hero() {
                         className={cn(
                           "inline-block size-3.5 rounded-full bg-background shadow-xs transition-transform",
                           peel ? "translate-x-[18px]" : "translate-x-[3px]",
+                        )}
+                      />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                    <span className="text-muted-foreground">Spin on click</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={spinOnClick}
+                      aria-label="Spin on click"
+                      onClick={() => setSpinOnClick((value) => !value)}
+                      className={cn(
+                        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
+                        spinOnClick ? "bg-foreground" : "bg-muted-foreground/30",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "inline-block size-3.5 rounded-full bg-background shadow-xs transition-transform",
+                          spinOnClick ? "translate-x-[18px]" : "translate-x-[3px]",
                         )}
                       />
                     </button>

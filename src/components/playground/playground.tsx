@@ -24,11 +24,11 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { DrawnSticker } from "@/components/sticker/drawn-sticker";
 import { STICKERS, type StickerEntry } from "@/components/stickers/registry";
 import { generatePlacementCode } from "@/lib/draw/placement-code";
 import { useLibraryHydration, useLibraryStore } from "@/store/library-store";
 import { usePlaygroundStore } from "@/store/playground-store";
+import { SavedStickerView } from "@/components/sticker/saved-sticker";
 import { cn } from "@/lib/utils";
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
@@ -275,11 +275,10 @@ export function Playground() {
     const drawing = saved.find((s) => `d:${s.id}` === key);
 
     return drawing ? (
-      <DrawnSticker
-        strokes={drawing.strokes}
+      <SavedStickerView
+        sticker={drawing}
         size={size}
         peel
-        alt={drawing.name}
       />
     ) : null;
   };
@@ -559,19 +558,11 @@ export function Playground() {
                     type="button"
                     aria-label={`Add ${s.name}`}
                     title={s.name}
-                    onPointerDown={(e) =>
-                      pullFromTray(`d:${s.id}`, e)
-                    }
-                    onClick={(e) =>
-                      e.detail === 0 && addAtCenter(`d:${s.id}`)
-                    }
+                    onPointerDown={(e) => pullFromTray(`d:${s.id}`, e)}
+                    onClick={(e) => e.detail === 0 && addAtCenter(`d:${s.id}`)}
                     className="group flex aspect-square touch-none items-center justify-center rounded-xl border border-border/80 bg-muted/35 p-1.5 micro-transition hover:bg-muted active:scale-95"
                   >
-                    <DrawnSticker
-                      strokes={s.strokes}
-                      fit={40}
-                      alt={s.name}
-                    />
+                    <SavedStickerView sticker={s} fit={40} />
                   </button>
                 ))}
               </div>
@@ -775,26 +766,16 @@ export function Playground() {
                   className={cn(
                     "absolute cursor-grab touch-none rounded-xl active:cursor-grabbing",
                     it.uid === selectedId &&
-                      "ring-2 ring-primary ring-offset-2",
+                    "ring-2 ring-primary ring-offset-2",
                   )}
                   style={{
                     left: `${it.x}%`,
                     top: `${it.y}%`,
-                    zIndex: it.z,
                     transform: `translate(-50%, -50%) rotate(${it.rot}deg)`,
+                    zIndex: it.uid === selectedId ? 20 : 1,
                   }}
                 >
-                  <m.div
-                    initial={{ scale: 1.35, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 500,
-                      damping: 22,
-                    }}
-                  >
-                    {renderSticker(it.key, it.size)}
-                  </m.div>
+                  {renderSticker(it.key, it.size)}
                 </div>
               ))}
 
@@ -942,69 +923,6 @@ export function Playground() {
                         </span>
                       </div>
                     </div>
-                  </m.aside>
-                )}
-              </AnimatePresence>
-
-              {/* Floating Right Generated JSX Drawer */}
-              <AnimatePresence>
-                {codeOpen && (
-                  <m.aside
-                    key="code-drawer"
-                    data-stage-ui=""
-                    aria-label="Generated JSX"
-                    initial={{ opacity: 0, x: 12, scale: 0.97 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: 12, scale: 0.97 }}
-                    transition={{
-                      duration: 0.16,
-                      ease: [0.23, 1, 0.32, 1],
-                    }}
-                    className="paper-card absolute right-3 top-3 z-30 w-[min(360px,calc(100%-1.5rem))] p-4 shadow-lg sm:right-4 sm:top-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-semibold text-foreground">
-                        Generated JSX
-                      </h2>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={copyCode}
-                          disabled={!code}
-                          className="inline-flex h-7 items-center gap-1 rounded-lg bg-foreground px-2.5 text-[11px] font-medium text-background micro-transition hover:bg-foreground/90 disabled:opacity-40"
-                        >
-                          {copied ? (
-                            <Check className="size-3" />
-                          ) : (
-                            <Copy className="size-3" />
-                          )}
-
-                          <span>{copied ? "Copied" : "Copy"}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setCodeOpen(false)}
-                          aria-label="Close code drawer"
-                          className="flex size-7 items-center justify-center rounded-lg text-muted-foreground micro-transition hover:bg-muted hover:text-foreground"
-                        >
-                          <X className="size-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <pre className="mt-2.5 max-h-56 overflow-auto rounded-xl bg-muted/75 p-3 font-mono text-[11px] leading-relaxed text-foreground">
-                      <code>
-                        {code ||
-                          "// Place a sticker on the canvas to generate JSX."}
-                      </code>
-                    </pre>
-
-                    <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                      Percentage coordinates keep stickers anchored at any
-                      viewport size.
-                    </p>
                   </m.aside>
                 )}
               </AnimatePresence>

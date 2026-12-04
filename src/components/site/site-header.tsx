@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, PenLine } from "lucide-react";
 import { useAppAuth } from "@/components/auth/clerk-shell";
+import { PiGithubLogo } from "react-icons/pi";
 
 export function StikaMark({ className = "size-6" }: { className?: string }) {
   return (
@@ -57,6 +58,16 @@ export function SiteHeader() {
         style={{ animationDelay: "60ms" }}
         className="site-header-enter floating-pill pointer-events-auto flex items-center gap-1"
       >
+        <a
+          href="https://github.com/sadSanta-07/stika-ui"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="View Stika on GitHub (opens in a new tab)"
+          title="View on GitHub"
+          className="flex size-8 items-center justify-center rounded-[14px] text-muted-foreground outline-none micro-transition hover:bg-muted hover:text-foreground active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
+        >
+          <PiGithubLogo className="size-5" />
+        </a>
         <Link
           href="/draw"
           className="hidden h-8 items-center gap-1.5 rounded-[14px] px-2.5 text-xs font-medium text-muted-foreground outline-none micro-transition hover:bg-muted hover:text-foreground active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring sm:flex sm:h-9 sm:px-3"

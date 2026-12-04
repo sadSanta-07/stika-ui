@@ -1,11 +1,7 @@
-import { z } from "zod";
 
-/**
- * Security model: we never accept SVG. The editor sends strokes (a path + a color), the server
- * checks them against a strict grammar, and the server builds everything else. A path that
- * passes can only contain the commands M, Q, Z and numbers, so it cannot carry script,
- * event handlers, links, or CSS.
- */
+import { z } from "zod";
+import { sanitizeSvgForPublishing } from "./sanitize-svg";
+
 export const MAX_STROKES = 200;
 export const MAX_PATH_CHARS = 40_000;
 export const MAX_TOTAL_CHARS = 400_000;
@@ -13,8 +9,6 @@ export const COORD_MIN = -100;
 export const COORD_MAX = 600;
 
 const NUM = String.raw`-?\d{1,4}(?:\.\d{1,2})?`;
-// "M x y Q x y x y x y ... Z" exactly as the editor produces it. Every repeat starts with a space,
-// so the pattern is unambiguous and runs in linear time.
 const PATH_RE = new RegExp(`^M${NUM} ${NUM}Q(?: ${NUM})+Z$`);
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -24,30 +18,29 @@ export function pathNumbers(d: string): number[] {
 
 function pathGeometryOk(d: string): boolean {
   const n = pathNumbers(d);
-  // 2 numbers for the start point, then 4 per quadratic segment
   if (n.length < 6 || (n.length - 2) % 4 !== 0) return false;
   return n.every((v) => Number.isFinite(v) && v >= COORD_MIN && v <= COORD_MAX);
 }
 
-/** [minX, minY, maxX, maxY] computed on the server, never taken from the client. */
 export function boundsOfPath(d: string): [number, number, number, number] {
   const n = pathNumbers(d);
   let minX = Infinity,
     minY = Infinity,
     maxX = -Infinity,
     maxY = -Infinity;
+
   for (let i = 0; i + 1 < n.length; i += 2) {
     minX = Math.min(minX, n[i]);
     maxX = Math.max(maxX, n[i]);
     minY = Math.min(minY, n[i + 1]);
     maxY = Math.max(maxY, n[i + 1]);
   }
+
   return [minX, minY, maxX, maxY];
 }
 
-export const publishSchema = z.object({
-  name: z.string().trim().min(1).max(40),
-  handle: z.string().max(40).optional(),
+const drawingSchema = z.object({
+  type: z.literal("drawing").optional(),
   strokes: z
     .array(
       z.object({
@@ -61,8 +54,44 @@ export const publishSchema = z.object({
     )
     .min(1)
     .max(MAX_STROKES)
-    .refine((s) => s.reduce((t, x) => t + x.d.length, 0) <= MAX_TOTAL_CHARS, "drawing too large"),
+    .refine(
+      (s) => s.reduce((t, x) => t + x.d.length, 0) <= MAX_TOTAL_CHARS,
+      "drawing too large",
+    ),
 });
+
+const svgSchema = z.object({
+  type: z.literal("svg"),
+  svg: z.string().min(1).max(250_000).transform((raw, ctx) => {
+    try {
+      return sanitizeSvgForPublishing(raw);
+    } catch (error) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          error instanceof Error ? error.message : "Invalid SVG.",
+      });
+      return z.NEVER;
+    }
+  }),
+});
+
+export const publishSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+  handle: z.string().max(40).optional(),
+}).and(
+  z.discriminatedUnion("type", [
+    drawingSchema.extend({ type: z.literal("drawing") }),
+    svgSchema,
+  ]),
+).or(
+  z.object({
+    name: z.string().trim().min(1).max(40),
+    handle: z.string().max(40).optional(),
+    strokes: drawingSchema.shape.strokes,
+    type: z.undefined().optional(),
+  }),
+);
 
 export type PublishInput = z.infer<typeof publishSchema>;
 
@@ -71,9 +100,9 @@ const RESERVED = new Set([
   "root", "s", "settings", "signin", "signup", "stika", "sticker", "stickers", "support",
   "undefined", "www",
 ]);
+
 const HANDLE_RE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 
-/** Lowercases and checks a handle. Returns null if it is invalid or reserved. */
 export function normalizeHandle(raw: string): string | null {
   const h = raw.trim().toLowerCase();
   return HANDLE_RE.test(h) && !RESERVED.has(h) ? h : null;
@@ -88,5 +117,6 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 40)
     .replace(/-+$/, "");
+
   return s || "sticker";
 }

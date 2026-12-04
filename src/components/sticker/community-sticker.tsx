@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,12 +10,15 @@ const cache = new Map<string, Promise<StickerRecord | null>>();
 
 function load(url: string): Promise<StickerRecord | null> {
   let p = cache.get(url);
+
   if (!p) {
     p = fetch(url)
       .then((r) => (r.ok ? (r.json() as Promise<StickerRecord>) : null))
       .catch(() => null);
+
     cache.set(url, p);
   }
+
   return p;
 }
 
@@ -27,6 +31,8 @@ type Props = {
   color?: string;
   className?: string;
   alt?: string;
+  /** Trigger a 360° spin when clicked. */
+  spinOnClick?: boolean;
   /** Where the sticker API lives. Same origin by default. */
   baseUrl?: string;
 };
@@ -40,6 +46,7 @@ export function CommunitySticker({
   color,
   className,
   alt,
+  spinOnClick,
   baseUrl = "",
 }: Props) {
   const [data, setData] = useState<StickerRecord | null>(null);
@@ -47,15 +54,28 @@ export function CommunitySticker({
 
   useEffect(() => {
     if (!m) return;
+
     let live = true;
-    load(`${baseUrl}/api/stickers/${m[1]}/${m[2]}/${m[3] ?? "latest"}`).then((d) => live && setData(d));
+
+    load(`${baseUrl}/api/stickers/${m[1]}/${m[2]}/${m[3] ?? "latest"}`).then(
+      (d) => live && setData(d),
+    );
+
     return () => {
       live = false;
     };
   }, [id, baseUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!m) return null;
-  if (!data) return <span aria-hidden style={{ display: "inline-block", width: size, height: size }} />;
+
+  if (!data) {
+    return (
+      <span
+        aria-hidden
+        style={{ display: "inline-block", width: size, height: size }}
+      />
+    );
+  }
 
   return (
     <ArtSticker
@@ -66,6 +86,7 @@ export function CommunitySticker({
       rotate={rotate}
       color={color}
       className={className}
+      spinOnClick={spinOnClick}
     />
   );
 }

@@ -819,7 +819,13 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
       return new XMLSerializer().serializeToString(clone);
     }
     if (item.record) {
-      return artToSvgString(item.record.art);
+      const art = item.record.art;
+
+      if (art.type === "svg") {
+        return art.svg;
+      }
+
+      return artToSvgString(art);
     }
     return null;
   };
@@ -1102,21 +1108,30 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
                   </div>
 
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setPeel((p) => !p)}
-                      aria-pressed={peel}
-                      aria-label={peel ? "Disable peel on hover" : "Enable peel on hover"}
-                      title={peel ? "Peel on hover: ON" : "Peel on hover: OFF"}
-                      className={cn(
-                        "inline-flex size-8 items-center justify-center rounded-xl micro-transition",
-                        peel
-                          ? "bg-muted text-foreground ring-1 ring-foreground/10"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                      )}
-                    >
-                      <Compass className="size-4" />
-                    </button>
+                    <div className="flex items-center gap-2 rounded-full bg-muted/60 px-3 py-1.5">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Peel on hover
+                      </span>
+
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={peel}
+                        aria-label="Peel on hover"
+                        onClick={() => setPeel((p) => !p)}
+                        className={cn(
+                          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
+                          peel ? "bg-foreground" : "bg-muted-foreground/30",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "inline-block size-3.5 rounded-full bg-background shadow-xs transition-transform",
+                            peel ? "translate-x-[18px]" : "translate-x-[3px]",
+                          )}
+                        />
+                      </button>
+                    </div>
                     <button
                       ref={closeRef}
                       type="button"
