@@ -32,7 +32,6 @@ import { LuffySmile } from "./LuffySmile";
 import { PsyduckSweat } from "./PsyduckSweat";
 import { SameShitLogo } from "./SameShitLogo";
 import { Harrymohara } from "./Harrymohara";
-import { DilMeinModi } from "./DilMeinModi";
 import { PerryCool } from "./PerryCool";
 import { PixelEarth } from "./PixelEarth";
 import { CartoonEarth } from "./CartoonEarth";
@@ -42,6 +41,22 @@ import { Weekend } from "./weekend";
 import { AmongUsVent } from "./AmongUsVent";
 import { KermitFire } from "./KermitFire";
 import { FormulaOne } from "./FormulaOne";
+import { BananaCat } from "./bananacat";
+import { TREES } from "./trees";
+import { Leopard } from "./leopard";
+import { Ostrich } from "./ostrich";
+import { Lion } from "./lion";
+import { Elephant } from "./elephant";
+import { Giraffe } from "./giraffe";
+import { Zebra } from "./zebra";
+import { Crocodile } from "./crocodile";
+import { Monkey } from "./monkey";
+import { Buffalo } from "./buffalo";
+import { AppBadge } from "./appbadge";
+import { Cone } from "./cone";
+import { Bunny } from "./bunny";
+import { Nazar } from "./nazar";
+import { CatSit } from "./catsit";
 
 // Types
 type StickerComponent = ComponentType<
@@ -80,6 +95,8 @@ const STICKER_GROUPS = {
     NerdCatFinger,
     SmirkNerdCat,
     FighterCat,
+    BananaCat,
+    CatSit,
   },
 
   characters: {
@@ -89,12 +106,21 @@ const STICKER_GROUPS = {
     SkateJesus,
     Orgy,
     Harrymohara,
-    DilMeinModi,
     PerryCool,
     PsyduckSweat,
     LuffySmile,
     BuriBuriZaemon,
     Weekend,
+    Leopard,
+    Ostrich,
+    Lion,
+    Elephant,
+    Giraffe,
+    Zebra,
+    Crocodile,
+    Monkey,
+    Buffalo,
+    Bunny,
   },
 
   pixel: {
@@ -106,6 +132,7 @@ const STICKER_GROUPS = {
     PointerHand,
     CloseFolder,
     PixelEarth,
+    ...TREES,
   },
 
   reactions: {
@@ -116,6 +143,8 @@ const STICKER_GROUPS = {
     CartoonEarth,
     AmongUsVent,
     KermitFire,
+    Cone,
+    Nazar,
   },
 
   misc: {
@@ -124,6 +153,7 @@ const STICKER_GROUPS = {
     Discord,
     SameShitLogo,
     FormulaOne,
+    AppBadge,
   },
 } satisfies Record<StickerCategory, Record<string, StickerComponent>>;
 
