@@ -1,4 +1,3 @@
-
 import createDOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 
@@ -7,10 +6,10 @@ const DOMPurify = createDOMPurify(
   window as unknown as Parameters<typeof createDOMPurify>[0],
 );
 
-const MAX_SVG_BYTES = 250_000;
+const MAX_SVG_BYTES = 500_000;
 const MAX_NODES = 10_000;
-const MAX_DIMENSION = 10_000;
-const MAX_AREA = 25_000_000;
+const MAX_INPUT_DIMENSION = 1_000_000;
+const MAX_OUTPUT_DIMENSION = 700;
 
 export type SanitizedSvg = {
   svg: string;
@@ -22,13 +21,26 @@ export type SanitizedSvg = {
   };
 };
 
+function normalizeDimensions(width: number, height: number) {
+  const scale = Math.min(
+    1,
+    MAX_OUTPUT_DIMENSION / width,
+    MAX_OUTPUT_DIMENSION / height,
+  );
+
+  return {
+    width: Number((width * scale).toFixed(2)),
+    height: Number((height * scale).toFixed(2)),
+  };
+}
+
 export function sanitizeSvgForPublishing(raw: string): SanitizedSvg {
   if (!raw.trim()) {
     throw new Error("The SVG is empty.");
   }
 
   if (Buffer.byteLength(raw, "utf8") > MAX_SVG_BYTES) {
-    throw new Error("Published SVGs must be smaller than 250 KB.");
+    throw new Error("Published SVGs must be 500 KB or smaller.");
   }
 
   const clean = DOMPurify.sanitize(raw, {
@@ -53,17 +65,11 @@ export function sanitizeSvgForPublishing(raw: string): SanitizedSvg {
     FORBID_ATTR: ["style"],
   });
 
-  const doc = new window.DOMParser().parseFromString(
-    clean,
-    "image/svg+xml",
-  );
+  const doc = new window.DOMParser().parseFromString(clean, "image/svg+xml");
 
   const root = doc.documentElement;
 
-  if (
-    root.localName !== "svg" ||
-    doc.querySelector("parsererror")
-  ) {
+  if (root.localName !== "svg" || doc.querySelector("parsererror")) {
     throw new Error("This is not a valid SVG file.");
   }
 
@@ -120,9 +126,7 @@ export function sanitizeSvgForPublishing(raw: string): SanitizedSvg {
     const parseDimension = (value: string | null) => {
       if (!value) return NaN;
 
-      const match = value.trim().match(
-        /^(\d+(?:\.\d+)?)(?:px)?$/i,
-      );
+      const match = value.trim().match(/^(\d+(?:\.\d+)?)(?:px)?$/i);
 
       return match ? Number(match[1]) : NaN;
     };
@@ -146,18 +150,29 @@ export function sanitizeSvgForPublishing(raw: string): SanitizedSvg {
     root.setAttribute("viewBox", `0 0 ${width} ${height}`);
   }
 
-  if (
-    width > MAX_DIMENSION ||
-    height > MAX_DIMENSION ||
-    width * height > MAX_AREA
-  ) {
+  if (Math.abs(x) > MAX_INPUT_DIMENSION || Math.abs(y) > MAX_INPUT_DIMENSION) {
+    throw new Error("The SVG viewBox origin is too large.");
+  }
+
+  if (width > MAX_INPUT_DIMENSION || height > MAX_INPUT_DIMENSION) {
     throw new Error("The SVG dimensions are too large.");
+  }
+
+  const normalized = normalizeDimensions(width, height);
+
+  if (normalized.width <= 0 || normalized.height <= 0) {
+    throw new Error("The SVG aspect ratio is too extreme.");
   }
 
   root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
 
   return {
     svg: new window.XMLSerializer().serializeToString(root),
-    box: { x, y, width, height },
+    box: {
+      x,
+      y,
+      width: normalized.width,
+      height: normalized.height,
+    },
   };
 }

@@ -1,6 +1,6 @@
-
 import { z } from "zod";
 import { sanitizeSvgForPublishing } from "./sanitize-svg";
+import { optimizeStickerSvg } from "./optimize-svg";
 
 export const MAX_STROKES = 200;
 export const MAX_PATH_CHARS = 40_000;
@@ -62,43 +62,75 @@ const drawingSchema = z.object({
 
 const svgSchema = z.object({
   type: z.literal("svg"),
-  svg: z.string().min(1).max(250_000).transform((raw, ctx) => {
-    try {
-      return sanitizeSvgForPublishing(raw);
-    } catch (error) {
-      ctx.addIssue({
-        code: "custom",
-        message:
-          error instanceof Error ? error.message : "Invalid SVG.",
-      });
-      return z.NEVER;
-    }
-  }),
+  svg: z
+    .string()
+    .min(1)
+    .transform((raw, ctx) => {
+      try {
+        const sanitized = sanitizeSvgForPublishing(raw);
+        const optimized = optimizeStickerSvg(sanitized.svg);
+        const finalSvg = sanitizeSvgForPublishing(optimized);
+
+        if (Buffer.byteLength(finalSvg.svg, "utf8") > 250_000) {
+          throw new Error("The optimized SVG is too large.");
+        }
+
+        return finalSvg;
+      } catch (error) {
+        ctx.addIssue({
+          code: "custom",
+          message: error instanceof Error ? error.message : "Invalid SVG.",
+        });
+        return z.NEVER;
+      }
+    }),
 });
 
-export const publishSchema = z.object({
-  name: z.string().trim().min(1).max(40),
-  handle: z.string().max(40).optional(),
-}).and(
-  z.discriminatedUnion("type", [
-    drawingSchema.extend({ type: z.literal("drawing") }),
-    svgSchema,
-  ]),
-).or(
-  z.object({
+export const publishSchema = z
+  .object({
     name: z.string().trim().min(1).max(40),
     handle: z.string().max(40).optional(),
-    strokes: drawingSchema.shape.strokes,
-    type: z.undefined().optional(),
-  }),
-);
+  })
+  .and(
+    z.discriminatedUnion("type", [
+      drawingSchema.extend({ type: z.literal("drawing") }),
+      svgSchema,
+    ]),
+  )
+  .or(
+    z.object({
+      name: z.string().trim().min(1).max(40),
+      handle: z.string().max(40).optional(),
+      strokes: drawingSchema.shape.strokes,
+      type: z.undefined().optional(),
+    }),
+  );
 
 export type PublishInput = z.infer<typeof publishSchema>;
 
 const RESERVED = new Set([
-  "admin", "api", "app", "about", "docs", "help", "login", "logout", "me", "null", "official",
-  "root", "s", "settings", "signin", "signup", "stika", "sticker", "stickers", "support",
-  "undefined", "www",
+  "admin",
+  "api",
+  "app",
+  "about",
+  "docs",
+  "help",
+  "login",
+  "logout",
+  "me",
+  "null",
+  "official",
+  "root",
+  "s",
+  "settings",
+  "signin",
+  "signup",
+  "stika",
+  "sticker",
+  "stickers",
+  "support",
+  "undefined",
+  "www",
 ]);
 
 const HANDLE_RE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;

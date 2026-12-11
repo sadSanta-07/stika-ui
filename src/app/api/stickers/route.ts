@@ -14,12 +14,85 @@ const STATUS: Record<string, number> = {
   quota_exceeded: 403,
 };
 
+const MAX_REQUEST_BYTES = 500_000;
+
+async function readRequestBody(
+  req: Request,
+): Promise<
+  | { ok: true; text: string }
+  | { ok: false; reason: "too_large" | "invalid_encoding" }
+> {
+  // Fast rejection when Content-Length is provided.
+  const contentLength = req.headers.get("content-length");
+
+  if (
+    contentLength &&
+    /^\d+$/.test(contentLength) &&
+    Number(contentLength) > MAX_REQUEST_BYTES
+  ) {
+    return { ok: false, reason: "too_large" };
+  }
+
+  if (!req.body) {
+    return { ok: true, text: "" };
+  }
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > MAX_REQUEST_BYTES) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, reason: "too_large" };
+      }
+
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return {
+      ok: true,
+      text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    };
+  } catch {
+    return { ok: false, reason: "invalid_encoding" };
+  }
+}
+
 export async function POST(req: Request) {
   const { userId } = await auth();
   if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
 
-  const text = await req.text();
-  if (text.length > 500_000) return Response.json({ error: "too_large" }, { status: 413 });
+  const bodyResult = await readRequestBody(req);
+
+  if (!bodyResult.ok) {
+    if (bodyResult.reason === "too_large") {
+      return Response.json({ error: "too_large" }, { status: 413 });
+    }
+
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+
+  const text = bodyResult.text;
 
   let body: unknown;
   try {

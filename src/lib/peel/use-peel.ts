@@ -35,6 +35,7 @@ export function usePeel<T extends HTMLElement | SVGElement = SVGSVGElement>(
   const ref = useRef<T>(null);
   const frame = useRef(0);
   const active = useRef(false);
+  const tickRef = useRef<FrameRequestCallback>(() => {});
 
   const state = useRef({
     curRx: 0,
@@ -79,7 +80,10 @@ export function usePeel<T extends HTMLElement | SVGElement = SVGSVGElement>(
     s.curOy += (s.targetOy - s.curOy) * k;
 
     const maxDeg = c.maxTilt;
-    const tiltMag = Math.min(1, Math.hypot(s.curRx, s.curRy) / Math.max(0.001, maxDeg));
+    const tiltMag = Math.min(
+      1,
+      Math.hypot(s.curRx, s.curRy) / Math.max(0.001, maxDeg),
+    );
     const sheenOpacity = smoothstep(0.06, 1, tiltMag) * c.sheenStrength;
     const sheenX = (s.curRy / Math.max(0.001, maxDeg)) * 38;
     const sheenY = (-s.curRx / Math.max(0.001, maxDeg)) * 38;
@@ -100,17 +104,21 @@ export function usePeel<T extends HTMLElement | SVGElement = SVGSVGElement>(
       Math.abs(s.targetLift - s.curLift) < 0.005;
 
     if (active.current || s.held || !settled) {
-      frame.current = requestAnimationFrame(tick);
+      frame.current = requestAnimationFrame(tickRef.current);
     } else {
       frame.current = 0;
     }
   }, []);
 
+  useEffect(() => {
+    tickRef.current = tick;
+  }, [tick]);
+
   const ensureLoop = useCallback(() => {
     if (!frame.current) {
-      frame.current = requestAnimationFrame(tick);
+      frame.current = requestAnimationFrame(tickRef.current);
     }
-  }, [tick]);
+  }, []);
 
   const onPointerMove = useCallback(
     (e: PointerEvent) => {
