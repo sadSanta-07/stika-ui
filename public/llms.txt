@@ -1,0 +1,21 @@
+# stika-ui
+
+> Die-cut SVG stickers for React, Next.js, and the web.
+
+Stika (https://stika-ui.vercel.app) is an open-source React sticker library, online SVG sticker maker, and interactive placement playground.
+
+## Public Pages
+
+- [Home & Interactive Canvas](https://stika-ui.vercel.app/): Draggable sticker canvas, quick install command, and product overview.
+- [Sticker Library](https://stika-ui.vercel.app/stickers): Browse built-in SVG stickers (Cats, Characters, Pixel, Reactions & Objects, Misc) and community-published stickers. Export code for React, Vue, Svelte, vanilla JS, SVG, and PNG.
+- [Online Sticker Maker](https://stika-ui.vercel.app/draw): Sketch freehand stickers or import an SVG to add an automatic die-cut border, export React/SVG/PNG, or publish a versioned community sticker.
+- [Playground](https://stika-ui.vercel.app/playground): Arrange built-in or saved stickers on a 16:9 stage with light/dark or custom backgrounds and export responsive percentage-positioned JSX.
+- [Documentation](https://stika-ui.vercel.app/docs): Installation, component usage, `<CommunitySticker />`, `<Sticker />` wrapper, and props reference.
+
+## Key Technical Facts
+
+- Package name: `stika-ui` (`npm install stika-ui`)
+- Framework support: React 18/19, Next.js App Router, TypeScript
+- Interactive props: `size`, `peel`, `sheen`, `spinOnClick`, `rotate`, `color`, `outline`, `outlineShape`, `draggable`
+- Community stickers: Versioned IDs (`handle/slug@version`) stored with sanitized and SVGO-optimized SVG markup.
+- Repository: https://github.com/sadSanta-07/stika-ui

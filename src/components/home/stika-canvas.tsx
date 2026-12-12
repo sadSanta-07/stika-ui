@@ -113,10 +113,6 @@ type CanvasItem = {
   record?: StickerRecord;
 };
 
-// Safe cutout around the centered HomeView hero box (half-widths + padding)
-const HERO_SAFE_X = 290;
-const HERO_SAFE_Y = 200;
-
 const ZONES = [
   { id: "catalog", label: "catalog stickers", x: -470, y: -280 },
   { id: "peel", label: "peel on hover", x: 470, y: -270 },
@@ -550,8 +546,8 @@ export function StikaCanvas({ community }: { community: StickerRecord[] }) {
 
   const codeSnippet = selected
     ? selected.entry
-      ? `import { ${selected.entry.exportName} } from "stika";\n\n<${selected.entry.exportName} size={${previewSize}} peel />`
-      : `import { CommunitySticker } from "stika";\n\n<CommunitySticker id="${selected.record!.handle}/${selected.record!.slug}@${selected.record!.version}" size={${previewSize}} peel />`
+      ? `import { ${selected.entry.exportName} } from "stika-ui";\n\n<${selected.entry.exportName} size={${previewSize}} peel />`
+      : `import { CommunitySticker } from "stika-ui";\n\n<CommunitySticker id="${selected.record!.handle}/${selected.record!.slug}@${selected.record!.version}" size={${previewSize}} peel />`
     : "";
 
   const copySnippet = async () => {

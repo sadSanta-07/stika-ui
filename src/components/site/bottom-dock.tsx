@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Compass, Layers, LayoutGrid, PenTool } from "lucide-react";
-import { StikaMark } from "@/components/site/site-header";
 import { cn } from "@/lib/utils";
 import { Orgy } from "../stickers";
 

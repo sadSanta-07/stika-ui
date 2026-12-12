@@ -18,7 +18,6 @@ import {
   ArrowUpRight,
   Check,
   Code2,
-  Compass,
   Copy,
   Download,
   Flag,
@@ -370,10 +369,10 @@ function snippetFor(
 
   if (framework === "react") {
     if (activeEntry) {
-      return `import { ${activeEntry.exportName} } from "stika";\n\n<${activeEntry.exportName} ${extraProps} />`;
+      return `import { ${activeEntry.exportName} } from "stika-ui";\n\n<${activeEntry.exportName} ${extraProps} />`;
     }
     const r = item.record!;
-    return `import { CommunitySticker } from "stika";\n\n<CommunitySticker id="${r.handle}/${r.slug}@${r.version}" ${extraProps} />`;
+    return `import { CommunitySticker } from "stika-ui";\n\n<CommunitySticker id="${r.handle}/${r.slug}@${r.version}" ${extraProps} />`;
   }
 
   const slug = activeEntry

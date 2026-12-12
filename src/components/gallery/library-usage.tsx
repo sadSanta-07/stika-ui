@@ -75,7 +75,7 @@ export function LibraryUsage() {
   const entry = STICKERS.find((s) => s.id === selectedId) ?? STICKERS[0];
   const PreviewSticker = entry.Component;
 
-  const directCode = `import { ${entry.exportName} } from "stika";
+  const directCode = `import { ${entry.exportName} } from "stika-ui";
 
 export default function Hero() {
   return (
@@ -85,7 +85,7 @@ export default function Hero() {
   );
 }`;
 
-  const dynamicCode = `import { CommunitySticker } from "stika";
+  const dynamicCode = `import { CommunitySticker } from "stika-ui";
 
 export default function Hero() {
   return (
