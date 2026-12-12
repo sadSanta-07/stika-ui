@@ -33,21 +33,16 @@ function ClerkBridge({
   // user is known (also covers page refresh while signed in), and reset only on
   // the transition out of a signed-in session.
   const userId = user?.id;
-  const email = user?.primaryEmailAddress?.emailAddress;
-  const name = user?.fullName;
   useEffect(() => {
     if (!isLoaded) return;
     if (isSignedIn && userId) {
-      posthog.identify(userId, {
-        ...(email ? { email } : {}),
-        ...(name ? { name } : {}),
-      });
+posthog.identify(userId);
       identifiedRef.current = true;
     } else if (!isSignedIn && identifiedRef.current) {
       posthog.reset();
       identifiedRef.current = false;
     }
-  }, [isLoaded, isSignedIn, userId, email, name]);
+  }, [isLoaded, isSignedIn, userId]);
 
   useEffect(() => {
     onAuthSync({

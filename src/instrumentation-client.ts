@@ -9,12 +9,13 @@ if (token) {
     api_host: "/ingest",
     ui_host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.includes("eu.")
       ? "https://eu.posthog.com"
-      : "https://us.posthog.com", // The PostHog app for your region
-    // Include the defaults option as required by PostHog
+      : "https://us.posthog.com",
+
     defaults: "2026-08-30",
-    // Enables capturing unhandled exceptions via Error Tracking
-    capture_exceptions: true,
-    // Turn on debug in development mode
+
+    autocapture: false,
+    disable_session_recording: true,
+
     debug: process.env.NODE_ENV === "development",
   });
 } else if (process.env.NODE_ENV === "development") {
