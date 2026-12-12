@@ -3,6 +3,8 @@ import { revalidateTag } from "next/cache";
 import { getDb } from "@/db";
 import { publishSticker } from "@/lib/stickers/service";
 import { publishSchema } from "@/lib/stickers/validate";
+import { getPostHogServer } from "@/lib/posthog-server";
+import { logPostHog } from "@/lib/posthog-logs";
 
 const STATUS: Record<string, number> = {
   handle_required: 400,
@@ -117,6 +119,9 @@ export async function POST(req: Request) {
 
   const result = await publishSticker(getDb(), { userId, ...parsed.data });
   if (!result.ok) {
+    logPostHog("warn", "sticker publish rejected", {
+      error_code: result.code,
+    });
     return Response.json(
       { error: result.code, message: result.message },
       { status: STATUS[result.code] ?? 400 },
@@ -124,5 +129,25 @@ export async function POST(req: Request) {
   }
   // Make the gallery and home page pick up the new sticker right away.
   revalidateTag("stickers", { expire: 0 });
+
+  logPostHog("info", "sticker published", {
+    sticker_id: result.id,
+    sticker_version: result.version,
+  });
+
+  const posthog = getPostHogServer();
+  if (posthog) {
+    posthog.capture({
+      distinctId: userId,
+      event: "sticker_published",
+      properties: {
+        sticker_id: result.id,
+        sticker_version: result.version,
+        artwork_type: parsed.data.type ?? "drawing",
+      },
+    });
+    await posthog.flush().catch(() => {});
+  }
+
   return Response.json(result, { status: 201 });
 }

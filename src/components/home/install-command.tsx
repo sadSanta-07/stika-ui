@@ -2,6 +2,7 @@
 
 import { type ComponentType, useState, useSyncExternalStore } from "react";
 import { Check, Copy } from "lucide-react";
+import posthog from "posthog-js";
 import { cn } from "@/lib/utils";
 
 const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
@@ -97,6 +98,7 @@ export function InstallCommand() {
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(cmd);
+      posthog.capture("install_command_copied", { package_manager: pm });
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {

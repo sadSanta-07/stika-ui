@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import {
   BookmarkPlus,
   Check,
@@ -232,6 +233,10 @@ export function StickerEditor() {
 
     try {
       await navigator.clipboard.writeText(text);
+      posthog.capture("sticker_exported", {
+        export_format: kind === "component" ? "component" : "svg_copy",
+        artwork_source: activeSource,
+      });
       setCopied(kind);
       setTimeout(() => setCopied(null), 1600);
     } catch {
@@ -250,6 +255,10 @@ export function StickerEditor() {
     a.click();
 
     URL.revokeObjectURL(url);
+    posthog.capture("sticker_exported", {
+      export_format: "svg_download",
+      artwork_source: activeSource,
+    });
   };
 
   const saveSticker = () => {
@@ -264,6 +273,9 @@ export function StickerEditor() {
       saveToTray(componentName, strokes);
     }
 
+    posthog.capture("sticker_saved_to_tray", {
+      artwork_source: activeSource,
+    });
     setSaved(true);
     setTimeout(() => setSaved(false), 1600);
   };

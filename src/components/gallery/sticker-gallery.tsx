@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft,
@@ -791,6 +792,11 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      posthog.capture("sticker_snippet_copied", {
+        framework,
+        sticker_source: open?.record ? "community" : "built_in",
+        copy_method: "dialog",
+      });
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -801,6 +807,11 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
   const quickCopy = async (item: Item) => {
     try {
       await navigator.clipboard.writeText(snippetFor(item, "react", 80, true, 0));
+      posthog.capture("sticker_snippet_copied", {
+        framework: "react",
+        sticker_source: item.record ? "community" : "built_in",
+        copy_method: "quick_copy",
+      });
       setQuickCopiedKey(item.key);
       setTimeout(() => setQuickCopiedKey((k) => (k === item.key ? null : k)), 1400);
     } catch {
@@ -845,6 +856,10 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
     a.download = `${getExportBaseName(item)}.svg`;
     a.click();
     URL.revokeObjectURL(url);
+    posthog.capture("sticker_downloaded", {
+      download_format: "svg",
+      sticker_source: item.record ? "community" : "built_in",
+    });
   };
 
   const downloadPng = (item: Item) => {
@@ -876,6 +891,10 @@ export function StickerGallery({ community }: { community: StickerRecord[] }) {
           a.download = `${getExportBaseName(item)}.png`;
           a.click();
           URL.revokeObjectURL(pngUrl);
+          posthog.capture("sticker_downloaded", {
+            download_format: "png",
+            sticker_source: item.record ? "community" : "built_in",
+          });
         }, "image/png");
       }
       URL.revokeObjectURL(url);

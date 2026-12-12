@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { reportSticker } from "@/lib/stickers/service";
+import { getPostHogServer } from "@/lib/posthog-server";
 
 const schema = z.object({
   handle: z.string().max(40),
@@ -16,7 +17,19 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid_input" }, { status: 400 });
   const res = await reportSticker(getDb(), { reporterId: userId, ...parsed.data });
-  return res.ok
-    ? Response.json({ ok: true }, { status: 201 })
-    : Response.json({ error: res.code }, { status: 404 });
+  if (!res.ok) return Response.json({ error: res.code }, { status: 404 });
+
+  const posthog = getPostHogServer();
+  if (posthog) {
+    posthog.capture({
+      distinctId: userId,
+      event: "sticker_reported",
+      properties: {
+        sticker_id: `${parsed.data.handle}/${parsed.data.slug}@${parsed.data.version}`,
+      },
+    });
+    await posthog.flush().catch(() => {});
+  }
+
+  return Response.json({ ok: true }, { status: 201 });
 }
