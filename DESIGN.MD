@@ -32,7 +32,7 @@ motion:
   duration-settle: 450ms
 ---
 
-# Stika Design System
+# stika-ui Design System
 
 Tokens live in `src/app/globals.css`. This file explains how to use them. If the two disagree, fix `globals.css` first, then update this file.
 

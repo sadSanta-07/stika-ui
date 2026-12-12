@@ -2,7 +2,13 @@
   "name": "stika-ui",
   "version": "0.1.1",
   "description": "Die-cut stickers for React: a starter set, plus community stickers loaded by id.",
-  "keywords": ["react", "stickers", "svg", "ui", "components"],
+  "keywords": [
+    "react",
+    "stickers",
+    "svg",
+    "ui",
+    "components"
+  ],
   "license": "MIT",
   "author": "Sahil",
   "type": "module",
@@ -12,11 +18,21 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsup",
     "check:config": "node scripts/check-config.mjs",
@@ -32,13 +48,12 @@
     "typescript": "^5"
   },
   "repository": {
-  "type": "git",
-  "url": "git+https://github.com/sadsanta-07/stika.git",
-  "directory": "packages/stika"
+    "type": "git",
+    "url": "git+https://github.com/sadSanta-07/stika-ui.git",
+    "directory": "packages/stika"
   },
-  "homepage": "https://github.com/sadsanta-07/stika#readme",
+  "homepage": "https://github.com/sadSanta-07/stika-ui#readme",
   "bugs": {
-    "url": "https://github.com/sadsanta-07/stika/issues"
+    "url": "https://github.com/sadSanta-07/stika-ui/issues"
   }
-  
 }

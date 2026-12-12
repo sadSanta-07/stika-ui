@@ -1,4 +1,4 @@
-# stika
+# stika-ui
 
 Die-cut stickers for React. Use built-in stickers, your own SVG art, or community stickers.
 
@@ -11,7 +11,7 @@ npm i stika-ui
 Import the stickers you need:
 
 ```tsx
-import { PopCat, LaptopBuddy, ChefBuddy } from "stika";
+import { PopCat, LaptopBuddy, ChefBuddy } from "stika-ui";
 
 export default function App() {
   return (
@@ -39,7 +39,7 @@ You can combine it with `peel` and `rotate`.
 Publish a sticker on the Stika site, then use its id:
 
 ```tsx
-import { CommunitySticker } from "stika";
+import { CommunitySticker } from "stika-ui";
 
 <CommunitySticker id="david/cat@2" size={140} peel spinOnClick />
 ```
@@ -51,7 +51,7 @@ Pin a version (such as `@2`) to keep the sticker from changing when a newer vers
 Use `Sticker` to give your own SVG art the die-cut look:
 
 ```tsx
-import { Sticker } from "stika";
+import { Sticker } from "stika-ui";
 
 <Sticker alt="My blob" width={100} height={100} size={120} spinOnClick>
   <circle cx={50} cy={50} r={40} fill="hotpink" />

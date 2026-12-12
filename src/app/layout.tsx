@@ -4,6 +4,7 @@ import { ClerkShell } from "@/components/auth/clerk-shell";
 import { BottomDock } from "@/components/site/bottom-dock";
 import { SiteHeader } from "@/components/site/site-header";
 import { FrostMeshBackground } from "@/components/background-gradient/frost-mesh-background";
+import { StructuredData } from "@/components/seo/structured-data";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -33,10 +34,52 @@ const caveat = Caveat({
   display: "swap",
 });
 
+const siteUrl = "https://stika-ui.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Stika - stickers for your website",
+  metadataBase: new URL(siteUrl),
+
+  title: {
+    default: "Stika – React Stickers & SVG Sticker Library",
+    template: "%s | Stika",
+  },
+
   description:
-    "Draw a sticker, pick from the catalog, or drop them onto any page with one line of code.",
+    "Discover free SVG stickers for React, create your own with the online sticker maker, and export stickers as React components, SVG, or PNG.",
+
+  applicationName: "Stika",
+
+  alternates: {
+    canonical: "/",
+  },
+
+  openGraph: {
+    type: "website",
+    siteName: "Stika",
+    title: "Stika – React Stickers & SVG Sticker Library",
+    description:
+      "Explore a library of stickers, create your own, and use them in your React projects.",
+    url: siteUrl,
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Stika – React Stickers & SVG Sticker Library",
+    description:
+      "Explore a library of stickers, create your own, and use them in your React projects.",
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default function RootLayout({
@@ -54,6 +97,7 @@ export default function RootLayout({
         )}
       >
         <body className="min-h-screen bg-transparent antialiased">
+          <StructuredData />
           <FrostMeshBackground className="pointer-events-none fixed inset-0 z-0" />
           <div className="relative z-10">
             <SiteHeader />
