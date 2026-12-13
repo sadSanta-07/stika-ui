@@ -11,7 +11,26 @@ export { SoapHatCat } from "./SoapHatCat";
 export { ScruffyWhiteCat } from "./ScruffyWhiteCat";
 export { SniffingCat } from "./SniffingCat";
 export { ComicBurst } from "./ComicBurst";
-export { MonsterWhiteCan } from "./Monster";
+export {
+  MonsterWhiteCan,
+  MonsterUltraCitronCan,
+  MonsterUltraRosaCan,
+  MonsterZeroUltraCan,
+  MonsterMangoLocoCan,
+  MonsterUltraRedCan,
+  MonsterLoCarbBlackCan,
+  MonsterUltraVioletCan,
+  MonsterPipelinePunchCan,
+  MonsterPacificPunchCan,
+  MonsterUltraBlueCan,
+  MonsterUltraSunriseCan,
+  MonsterOriginalGreenCan,
+  MonsterUltraStrawberryCan,
+  MonsterUltraFiestaCan,
+  MonsterUltraFantasyRubyCan,
+  MONSTER_CANS,
+  type MonsterCanProps,
+} from "./Monster";
 export { NerdCatFinger } from "./Nerd-cat-finger";
 export { OmgBurst } from "./Omg-burst";
 export { PixelCrown } from "./Pixel-crown";

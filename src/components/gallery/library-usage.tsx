@@ -16,10 +16,10 @@ const USAGE_STICKERS = [
 const SIZES = [64, 96, 120] as const;
 
 const INSTALL_COMMANDS = {
-  npm: "npm i stika",
-  pnpm: "pnpm add stika",
-  bun: "bun add stika",
-  yarn: "yarn add stika",
+  npm: "npm i stika-ui",
+  pnpm: "pnpm add stika-ui",
+  bun: "bun add stika-ui",
+  yarn: "yarn add stika-ui",
 } as const;
 
 type Pm = keyof typeof INSTALL_COMMANDS;

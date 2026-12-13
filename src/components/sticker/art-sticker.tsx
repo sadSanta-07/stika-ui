@@ -25,9 +25,7 @@ export function ArtSticker({
 }: Props) {
   const isSvg = art.type === "svg";
 
-  const svgSrc = isSvg
-    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.svg)}`
-    : undefined;
+  const svgSrc = undefined;
 
   return (
     <Sticker
@@ -44,6 +42,17 @@ export function ArtSticker({
       spinOnClick={spinOnClick}
       src={svgSrc}
     >
+      {isSvg && (
+        <g
+          transform={`translate(${-art.box.x} ${-art.box.y})`}
+          dangerouslySetInnerHTML={{
+            __html: art.svg
+              .replace(/<svg[^>]*>/, "")
+              .replace(/<\/svg>\s*$/, ""),
+          }}
+        />
+      )}
+
       {!isSvg && (
         <g transform={`translate(${-art.box.x} ${-art.box.y})`}>
           {art.paths.map((p, i) => (
